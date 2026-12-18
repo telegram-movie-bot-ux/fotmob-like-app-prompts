@@ -1,0 +1,389 @@
+// Pitchside normalized schema. Provider data is mapped into these tables;
+// ExternalRef links our ids to each provider's ids so more providers can be added.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ExternalRef {
+  provider   String
+  kind       String // competition | season | team | venue | player | fixture
+  externalId String
+  internalId String
+
+  @@id([provider, kind, externalId])
+  @@index([kind, internalId])
+}
+
+model Competition {
+  id          String   @id @default(cuid())
+  name        String
+  type        String // LEAGUE | CUP | INTERNATIONAL
+  countryCode String?
+  countryName String
+  countryFlag String?
+  logoUrl     String?
+  gender      String   @default("MEN")
+  isYouth     Boolean  @default(false)
+  priority    Int      @default(1000)
+  updatedAt   DateTime @updatedAt
+
+  seasons   Season[]
+  fixtures  Fixture[]
+  standings Standing[]
+
+  @@index([priority])
+}
+
+model Season {
+  id            String      @id @default(cuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  year          Int
+  label         String
+  isCurrent     Boolean     @default(false)
+  startDate     DateTime?
+  endDate       DateTime?
+
+  @@unique([competitionId, year])
+}
+
+model Venue {
+  id       String  @id @default(cuid())
+  name     String
+  city     String?
+  capacity Int?
+  imageUrl String?
+}
+
+model Team {
+  id         String  @id @default(cuid())
+  name       String
+  searchName String  @default("") // normalized for fuzzy search (trigram index)
+  founded    Int?
+  coachName  String?
+  shortName  String
+  code       String?
+  logoUrl    String?
+  country    String?
+  isNational Boolean @default(false)
+  venueId    String?
+
+  homeFixtures Fixture[] @relation("home")
+  awayFixtures Fixture[] @relation("away")
+
+  @@index([name])
+}
+
+model Player {
+  id          String    @id @default(cuid())
+  name        String
+  searchName  String    @default("")
+  firstName   String?
+  lastName    String?
+  birthDate   DateTime?
+  nationality String?
+  heightCm    Int?
+  photoUrl    String?
+  position    String?
+
+  @@index([name])
+}
+
+model SquadMember {
+  teamId    String
+  playerId  String
+  number    Int?
+  position  String?
+  updatedAt DateTime @updatedAt
+
+  @@id([teamId, playerId])
+  @@index([playerId])
+}
+
+/// One player's numbers for one team in one competition-season.
+model PlayerSeasonStat {
+  playerId      String
+  teamId        String
+  competitionId String
+  seasonYear    Int
+  position      String?
+  appearances   Int     @default(0)
+  starts        Int     @default(0)
+  minutes       Int     @default(0)
+  goals         Int     @default(0)
+  assists       Int     @default(0)
+  rating        Float?
+  shots         Int     @default(0)
+  shotsOnTarget Int     @default(0)
+  keyPasses     Int     @default(0)
+  passes        Int     @default(0)
+  passAccuracy  Float?
+  tackles       Int     @default(0)
+  interceptions Int     @default(0)
+  duels         Int     @default(0)
+  duelsWon      Int     @default(0)
+  dribbles      Int     @default(0)
+  dribblesWon   Int     @default(0)
+  yellow        Int     @default(0)
+  red           Int     @default(0)
+  saves         Int     @default(0)
+  conceded      Int     @default(0)
+  cleanSheets   Int?
+  updatedAt     DateTime @updatedAt
+
+  @@id([playerId, teamId, competitionId, seasonYear])
+  @@index([competitionId, seasonYear])
+}
+
+model Transfer {
+  id         String   @id
+  playerId   String
+  date       DateTime
+  fromTeamId String?
+  toTeamId   String?
+  type       String?
+  /// When we first stored it (alerts only go out for moves first seen recently).
+  createdAt  DateTime @default(now())
+
+  @@index([playerId])
+  @@index([date])
+  @@index([fromTeamId])
+  @@index([toTeamId])
+}
+
+model Injury {
+  id       String    @id
+  playerId String
+  teamId   String
+  date     DateTime?
+  type     String
+  reason   String?
+
+  @@index([teamId])
+  @@index([playerId])
+}
+
+model PlayerTrophy {
+  playerId String
+  league   String
+  country  String?
+  season   String
+  place    String
+
+  @@id([playerId, league, season, place])
+}
+
+model Fixture {
+  id            String      @id @default(cuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  seasonId      String?
+  round         String?
+  kickoff       DateTime
+  status        String
+  minute        Int?
+  addedMinute   Int?
+  homeTeamId    String
+  homeTeam      Team        @relation("home", fields: [homeTeamId], references: [id])
+  awayTeamId    String
+  awayTeam      Team        @relation("away", fields: [awayTeamId], references: [id])
+  homeScore     Int?
+  awayScore     Int?
+  homeHt        Int?
+  awayHt        Int?
+  homePen       Int?
+  awayPen       Int?
+  homeAgg       Int?
+  awayAgg       Int?
+  venueId       String?
+  referee       String?
+  updatedAt     DateTime    @updatedAt
+
+  events  MatchEvent[]
+  lineups Lineup[]
+  stats   TeamMatchStat[]
+
+  @@index([kickoff])
+  @@index([status])
+  @@index([homeTeamId])
+  @@index([awayTeamId])
+}
+
+model MatchEvent {
+  id                String  @id // stable hash, see providers
+  fixtureId         String
+  fixture           Fixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  type              String
+  minute            Int
+  addedMinute       Int?
+  teamId            String
+  playerId          String?
+  playerName        String?
+  relatedPlayerId   String?
+  relatedPlayerName String?
+  detail            String?
+
+  @@index([fixtureId])
+}
+
+model Lineup {
+  fixtureId String
+  fixture   Fixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  teamId    String
+  formation String?
+  coach     String?
+  players   Json // LineupPlayer[]
+
+  @@id([fixtureId, teamId])
+}
+
+model TeamMatchStat {
+  fixtureId String
+  fixture   Fixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  teamId    String
+  stats     Json // Partial<Record<StatKey, number>>
+
+  @@id([fixtureId, teamId])
+}
+
+model Standing {
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  seasonId      String
+  group         String      @default("")
+  rank          Int
+  teamId        String
+  played        Int
+  won           Int
+  drawn         Int
+  lost          Int
+  goalsFor      Int
+  goalsAgainst  Int
+  points        Int
+  form          String?
+  zone          String?
+
+  @@id([seasonId, group, teamId])
+  @@index([competitionId])
+}
+
+/* ---------- Phase 4: accounts, follows, notifications, news ---------- */
+
+/// Every app install gets a user. Anonymous users have no credentials until they sign up or sign in.
+model User {
+  id            String    @id @default(cuid())
+  email         String?   @unique
+  passwordHash  String?
+  appleSub      String?   @unique
+  googleSub     String?   @unique
+  displayName   String?
+  country       String?
+  lang          String    @default("en")
+  timeZone      String    @default("UTC")
+  prefs         Json?
+  /// Secret for the calendar subscription URL; rotating it revokes old links.
+  calendarToken String    @unique @default(cuid())
+  onboardedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions      Session[]
+  follows       Follow[]
+  devices       Device[]
+  notifications Notification[]
+}
+
+/// Opaque bearer tokens; only a SHA-256 of the token is stored.
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([userId])
+}
+
+model Follow {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // team | competition | player | fixture
+  entityId  String
+  /// Per-follow alert switches; null = defaults for the kind.
+  alerts    Json?
+  createdAt DateTime @default(now())
+
+  @@id([userId, kind, entityId])
+  @@index([kind, entityId])
+}
+
+model Device {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   String // ios | android | web
+  provider   String // fcm | apns | log
+  token      String    @unique
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  /// Set when the push service says the token is dead.
+  disabledAt DateTime?
+
+  @@index([userId])
+}
+
+/// Every alert sent (also the in-app inbox). The unique key stops duplicates.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  data      Json?
+  dedupeKey String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+  delivered Int       @default(0)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+}
+
+model NewsArticle {
+  id             String       @id @default(cuid())
+  url            String       @unique
+  title          String
+  summary        String?
+  imageUrl       String?
+  source         String
+  lang           String
+  publishedAt    DateTime
+  kind           String // news | transfer
+  transferStatus String? // rumour | confirmed
+  reliability    String // high | medium | low
+  fetchedAt      DateTime     @default(now())
+  tags           ArticleTag[]
+
+  @@index([publishedAt])
+  @@index([kind, publishedAt])
+}
+
+model ArticleTag {
+  articleId String
+  article   NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  kind      String // team | player | competition
+  entityId  String
+  name      String
+
+  @@id([articleId, kind, entityId])
+  @@index([kind, entityId])
+}

@@ -1,0 +1,95 @@
+import type en from './en';
+
+const es: typeof en = {
+  tabs: { matches: 'Partidos', leagues: 'Ligas', following: 'Siguiendo', news: 'Noticias', profile: 'Perfil' },
+  matches: {
+    today: 'Hoy', yesterday: 'Ayer', tomorrow: 'Mañana',
+    all: 'Todos', live: 'En vivo', byTime: 'Por hora', following: 'Siguiendo',
+    liveNow: 'En vivo ahora', noMatches: 'No hay partidos este día', noLive: 'No hay partidos en vivo', noFollowing: 'No hay partidos de tus equipos este día. Toca ☆ en un partido para seguir a un equipo.',
+    error: 'No se pudieron cargar los partidos', retry: 'Reintentar', offline: 'Sin conexión: datos guardados',
+  },
+  leagues: { search: 'Buscar ligas', empty: 'No se encontraron ligas' },
+  following: {
+    title: 'Siguiendo', live: 'En directo', upcoming: 'Próximos', results: 'Resultados recientes', players: 'Tus jugadores', news: 'Noticias de lo que sigues', manage: 'Gestionar',
+    empty: 'Sigue equipos, ligas y jugadores para crear tu portada.', pick: 'Elegir favoritos', noMatches: 'Sin partidos en los próximos 10 días.', lastMatch: 'Último partido',
+    offline: 'Sin conexión: mostrando lo guardado.',
+  },
+  news: {
+    title: 'Noticias', news: 'Noticias', transfers: 'Fichajes', following: 'Siguiendo', all: 'Todo', empty: 'Aún no hay noticias.', emptyFollowing: 'Aún no hay noticias de lo que sigues.',
+    more: 'Cargar más', rumour: 'Rumor', confirmed: 'Confirmado', reliability: { official: 'Oficial', high: 'Fuente fiable', medium: 'Fuente aceptable', low: 'Especulativo' },
+    readAt: 'Leer la noticia completa en {{source}}', simulated: 'Noticia simulada (sin página de origen).', mentions: 'En esta noticia', fee: 'Tipo',
+  },
+  profile: {
+    theme: 'Tema', system: 'Sistema', light: 'Claro', dark: 'Oscuro', language: 'Idioma', dataSource: 'Fuente de datos', server: 'Servidor',
+    account: 'Cuenta', guest: 'Estás usando Pitchside como invitado. Crea una cuenta para conservar lo que sigues y tus ajustes en todos tus dispositivos.',
+    createAccount: 'Crear cuenta', signIn: 'Iniciar sesión', signOut: 'Cerrar sesión', signedInAs: 'Sesión iniciada como {{who}}', deleteAccount: 'Eliminar cuenta',
+    deleteConfirm: '¿Eliminar tu cuenta, lo que sigues y tu historial de avisos? No se puede deshacer.', cancel: 'Cancelar', delete: 'Eliminar',
+    notifications: 'Notificaciones', inbox: 'Historial de avisos', follows: 'Siguiendo', calendar: 'Calendario',
+    calendarHint: 'Suscríbete a los partidos de tus equipos en tu app de calendario. Se actualiza sola.', subscribe: 'Suscribirse', shareLink: 'Compartir enlace', resetLink: 'Cambiar enlace',
+    resetDone: 'El enlace anterior ya no funciona.',
+  },
+  auth: {
+    signIn: 'Iniciar sesión', signUp: 'Crear cuenta', email: 'Correo', password: 'Contraseña', name: 'Nombre (opcional)', submitIn: 'Entrar', submitUp: 'Crear cuenta',
+    or: 'o', apple: 'Continuar con Apple', google: 'Continuar con Google', merged: 'Lo que seguías en este dispositivo se añadió a tu cuenta.',
+    keepFollows: 'Se conserva todo lo que sigues ahora.', passwordHint: 'Al menos 8 caracteres.',
+  },
+  onboarding: {
+    welcome: 'Bienvenido a Pitchside', step: 'Paso {{n}} de {{total}}', leagues: 'Elige tus ligas', teams: 'Elige tus equipos', players: 'Elige algunos jugadores',
+    notifications: 'No te pierdas ningún gol', notificationsText: 'Recibe avisos de inicio, goles, rojas y final de lo que sigues. Tú eliges cuáles en Ajustes.',
+    enable: 'Activar notificaciones', notNow: 'Ahora no', next: 'Siguiente', skip: 'Saltar', done: 'Empezar', filter: 'Filtrar', selected: '{{n}} elegidos',
+    local: 'Sugerencias para {{country}}', unsupported: 'Las notificaciones necesitan la app de iOS o Android.',
+  },
+  alerts: {
+    title: 'Notificaciones', types: 'Tipos de aviso', quiet: 'Horas de silencio', quietText: 'Sin avisos en este horario (tu zona horaria).', from: 'Desde', to: 'Hasta',
+    hideScores: 'Sin spoilers', hideScoresText: 'No mostrar marcadores ni goleadores en los avisos.', perFollow: 'Por equipo, liga, jugador y partido',
+    perFollowText: 'Toca uno para elegir sus avisos. Las ligas no avisan hasta que lo actives.', defaults: 'Usar predeterminados', push: 'Push en este dispositivo',
+    pushOn: 'Activadas', pushOff: 'Desactivadas', pushDenied: 'Bloqueadas en los ajustes del sistema', pushUnsupported: 'No disponible aquí (usa la app de iOS o Android)', enable: 'Activar',
+    openSettings: 'Abrir ajustes', offEverywhere: 'Desactivado en Notificaciones', inboxEmpty: 'Aún no hay avisos.', markAll: 'Marcar todo como leído', types_: {
+      reminder: 'Recordatorio (30 min)', kickoff: 'Inicio', lineups: 'Alineaciones', goal: 'Goles', redCard: 'Tarjetas rojas', var: 'Decisiones del VAR', penaltyMissed: 'Penaltis fallados',
+      halfTime: 'Descanso', fullTime: 'Final', playerGoal: 'Gol del jugador', playerAssist: 'Asistencia del jugador', playerSubOn: 'Entra el jugador', transfer: 'Fichajes confirmados', news: 'Última hora',
+    },
+  },
+  follow: { follow: 'Seguir', following: 'Siguiendo', bell: 'Avisos del partido', bellOn: 'Avisos activados para este partido', bellOff: 'Activar avisos para este partido',
+    teams: 'Equipos', competitions: 'Ligas', players: 'Jugadores', fixtures: 'Partidos', none: 'Aún no sigues nada.', unfollow: 'Dejar de seguir', custom: 'Avisos personalizados' },
+  match: {
+    kickoff: 'Inicio', referee: 'Árbitro', timeline: 'Cronología', venue: 'Estadio', capacity: 'Capacidad', round: 'Jornada', info: 'Info del partido',
+    tabs: { facts: 'Resumen', lineups: 'Alineaciones', stats: 'Estadísticas', h2h: 'H2H', table: 'Tabla' },
+    halfTime: 'Descanso', fullTime: 'Final', potm: 'Jugador del partido', coach: 'Entrenador', bench: 'Suplentes',
+    noLineups: 'Las alineaciones suelen anunciarse una hora antes del inicio.', noStats: 'Las estadísticas aparecen cuando empieza el partido.',
+    noEvents: 'Aún no hay eventos.', form: 'Forma reciente', h2hTitle: 'Cara a cara', wins: 'Victorias', draws: 'Empates', noH2h: 'Estos equipos no se han enfrentado recientemente.',
+    noTable: 'No hay tabla para esta competición.', follow: 'Seguir a {{team}}', unfollow: 'Dejar de seguir a {{team}}', goalBy: 'Gol, {{player}}',
+  },
+  stats: {
+    possession: 'Posesión', expected_goals: 'Goles esperados (xG)', shots_total: 'Tiros totales', shots_on_target: 'Tiros a puerta',
+    shots_off_target: 'Tiros fuera', shots_blocked: 'Tiros bloqueados', shots_inside_box: 'Tiros dentro del área', big_chances: 'Ocasiones claras',
+    corners: 'Córners', passes_total: 'Pases', passes_accurate: 'Pases precisos', pass_accuracy: 'Precisión de pase', tackles: 'Entradas',
+    duels_won: 'Duelos ganados', saves: 'Paradas', fouls: 'Faltas', offsides: 'Fueras de juego', yellow_cards: 'Tarjetas amarillas', red_cards: 'Tarjetas rojas',
+    shots_outside_box: 'Tiros fuera del área',
+  },
+  league: {
+    tabs: { table: 'Tabla', matches: 'Partidos', stats: 'Estadísticas', totw: 'Equipo de la semana' },
+    all: 'Todos', home: 'Local', away: 'Visitante', w: 'G', d: 'E', l: 'P', goals: 'Goles', assists: 'Asistencias', rating: 'Valoración media',
+    goalContrib: 'Goles + asistencias', cleanSheets: 'Porterías a cero', yellow: 'Tarjetas amarillas', noLeaders: 'Aún no hay estadísticas.', totwEmpty: 'No hay partidos valorados en los últimos 7 días.',
+    totwRange: 'Mejor valorados en los partidos de los últimos 7 días',
+  },
+  team: {
+    tabs: { overview: 'Resumen', squad: 'Plantilla', matches: 'Partidos', transfers: 'Fichajes' },
+    nextMatch: 'Próximo partido', form: 'Forma', position: 'Posición en liga', season: 'Temporada', played: 'Jugados', record: 'G-E-P', goals: 'Goles',
+    cleanSheets: 'Porterías a cero', founded: 'Fundación', coach: 'Entrenador', stadium: 'Estadio', injuries: 'Lesiones y sanciones', noInjuries: 'Sin bajas registradas.',
+    results: 'Resultados', upcoming: 'Próximos', in: 'Altas', out: 'Bajas', noTransfers: 'Sin fichajes registrados.', positions: { GK: 'Porteros', DF: 'Defensas', MF: 'Centrocampistas', FW: 'Delanteros' },
+    injured: 'Lesionado',
+  },
+  player: {
+    age: 'Edad', height: 'Altura', nationality: 'País', shirt: 'Dorsal', position: 'Posición', positions: { GK: 'Portero', DF: 'Defensa', MF: 'Centrocampista', FW: 'Delantero' },
+    season: 'Temporada {{year}}', apps: 'PJ', starts: 'Titular', minutes: 'Minutos', goals: 'Goles', assists: 'Asist.', rating: 'Nota',
+    shots: 'Tiros', keyPasses: 'Pases clave', passAcc: 'Precisión', tackles: 'Entradas', yellow: 'Amarillas', red: 'Rojas', saves: 'Paradas', cleanSheets: 'Porterías a cero',
+    percentiles: 'Comparado con {{n}} {{pos}} en {{comp}}', percentileNote: 'Percentil: porcentaje de jugadores de su posición a los que iguala o supera (mín. 450 minutos).',
+    notEnoughPeers: 'Aún no hay suficientes jugadores en su posición para comparar.', matchRatings: 'Notas por partido', career: 'Trayectoria', transfers: 'Traspasos', trophies: 'Títulos',
+    compare: 'Comparar', perMatch: 'Últimos {{n}} partidos', noMatches: 'Aún no hay partidos valorados.',
+  },
+  compare: { title: 'Comparar jugadores', add: 'Añadir jugador', pick: 'Elige un jugador para comparar con {{name}}', remove: 'Quitar' },
+  search: { title: 'Buscar', placeholder: 'Equipos, jugadores, ligas, entrenadores', recent: 'Búsquedas recientes', clear: 'Borrar', noResults: 'Sin resultados para "{{q}}"', kinds: { team: 'Equipo', player: 'Jugador', competition: 'Liga', coach: 'Entrenador' }, hint: 'Escribe al menos 2 letras.' },
+  table: { team: 'Equipo', p: 'PJ', gd: 'DG', pts: 'Pts' },
+  a11y: { score: '{{home}} {{hs}}, {{away}} {{as}}, {{clock}}', notStarted: '{{home}} contra {{away}}, inicio {{clock}}' },
+};
+export default es;

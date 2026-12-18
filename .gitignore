@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.expo
+.env
+*.log
+web-build
+coverage
+
+# Local runtime files
+dump.rdb
+*.tsbuildinfo

@@ -1,0 +1,39 @@
+/* Brand tokens generated from @pitchside/core theme.ts */
+:root {
+  --background: #F5F7F6;
+  --surface: #FFFFFF;
+  --surface-alt: #E8ECEA;
+  --border: #D3D9D6;
+  --text: #141A17;
+  --text-muted: #6B7771;
+  --primary: #0F5134;
+  --on-primary: #FFFFFF;
+  --accent: #C6FF3D;
+  --on-accent: #04140D;
+  --live: #146B45;
+  --danger: #FF4D4F;
+  --yellow-card: #FFD43B;
+  --red-card: #FF4D4F;
+  --skeleton: #E8ECEA;
+  --tab-bar: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #04140D;
+    --surface: #0A1F15;
+    --surface-alt: #072A1B;
+    --border: #16352A;
+    --text: #EEF5F1;
+    --text-muted: #8A9690;
+    --primary: #C6FF3D;
+    --on-primary: #04140D;
+    --accent: #C6FF3D;
+    --on-accent: #04140D;
+    --live: #C6FF3D;
+    --danger: #FF4D4F;
+    --yellow-card: #FFD43B;
+    --red-card: #FF4D4F;
+    --skeleton: #072A1B;
+    --tab-bar: #061910;
+  }
+}
