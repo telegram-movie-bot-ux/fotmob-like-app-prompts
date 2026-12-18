@@ -3,7 +3,7 @@ import { Stack, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { FANTASY_SIZE, font, radius, spacing, validateSquad, type FantasyPlayer, type Position } from '@pitchside/core';
+import { FANTASY_SIZE, font, nextGameweek, radius, spacing, validateSquad, type FantasyPlayer, type Position } from '@pitchside/core';
 import { api, ApiError } from '../src/api';
 import { Card } from '../src/components/match/Card';
 import { Skeleton } from '../src/components/Skeleton';
@@ -72,7 +72,7 @@ export default function FantasyScreen() {
         </Card>
       )}
 
-      <Card title={t('fantasy.nextWeek', { week: mine.data?.next ?? '' })}>
+      <Card title={t('fantasy.nextWeek', { week: mine.data?.next ?? nextGameweek(new Date()) })}>
         <Text style={{ color: colors.textMuted, fontSize: font.xs }}>{t('fantasy.rules', { budget })}</Text>
         {chosen.length === 0 && <Text style={{ color: colors.textMuted }}>{t('fantasy.pickHint')}</Text>}
         {chosen.map((p) => (

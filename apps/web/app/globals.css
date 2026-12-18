@@ -159,3 +159,21 @@ a.chip { display: inline-block; }
 .small { font-size: 13px; }
 .grid-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ---------- Phase 5 ---------- */
+.wp-legend { display: flex; text-align: center; margin-bottom: 8px; }
+.wp-legend div { flex: 1; display: flex; flex-direction: column; }
+.wp-legend b { font-size: 22px; }
+.insight p { line-height: 1.55; margin: 0 0 6px; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.inline-form input { background: var(--surface-alt); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 15px; }
+.inline-form .btn { margin-top: 0; }
+.chat-msg { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.chat-msg small { color: var(--text-muted); font-weight: 700; }
+.chat-msg form { display: inline; }
+.linkish { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 12px; text-decoration: underline; }
+.chip { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; margin: 0 6px 6px 0; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tiles div { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.tiles b { display: block; font-size: 26px; color: var(--accent); }
+.reveal { background: none; border: 0; color: var(--text); font-size: 44px; font-weight: 900; cursor: pointer; }

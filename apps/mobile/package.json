@@ -2,7 +2,7 @@
   "name": "@pitchside/mobile",
   "version": "0.1.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "start": "expo start",
     "ios": "expo start --ios",
@@ -23,6 +23,7 @@
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.23",
     "expo-device": "~58.0.5",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",

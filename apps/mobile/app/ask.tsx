@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { font, radius, spacing, type AskSource, type AskTurn } from '@pitchside/core';
 import { api, ApiError } from '../src/api';
@@ -22,7 +22,7 @@ export default function AskScreen() {
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const [upgrade, setUpgrade] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const signedIn = !!user && !user.anonymous;
   const lang = i18n.language?.startsWith('es') ? 'es' : 'en';
 

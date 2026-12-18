@@ -39,6 +39,10 @@ export async function enablePush(): Promise<PushStatus> {
     await Notifications.setNotificationChannelAsync('match-events', {
       name: 'Match events', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 200, 120, 200], lightColor: '#C6FF3D',
     });
+    // Quiet, in-place live score for a match you pinned (updated by the server, replaced by tag).
+    await Notifications.setNotificationChannelAsync('live-score', {
+      name: 'Live score', importance: Notifications.AndroidImportance.LOW, sound: null, vibrationPattern: null, showBadge: false,
+    });
   }
   let p = await Notifications.getPermissionsAsync();
   if (!p.granted && p.canAskAgain) p = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });

@@ -28,6 +28,10 @@ export class PlayController {
   @Get('me/stats') @UseGuards(AuthGuard)
   async me(@CurrentUser() u: User) { return { ...(await this.stats.stats(u)), recapPath: `/v1/recap/${u.recapToken}.svg` }; }
 
+  /** New secret link for the recap card; the old one stops working. */
+  @Post('me/recap/rotate') @UseGuards(AuthGuard)
+  async rotate(@CurrentUser() u: User) { return { recapPath: `/v1/recap/${await this.stats.rotate(u)}.svg` }; }
+
   /** Public share card; the token is unguessable and can be reset from the account screen. */
   @Get('recap/:file')
   async recap(@Param('file') file: string, @Res() res: Response) {

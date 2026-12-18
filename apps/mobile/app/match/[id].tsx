@@ -24,6 +24,7 @@ import { ChatPanel } from '../../src/components/match/Chat';
 import { FanRatingsCard, PredictCard } from '../../src/components/match/Predict';
 import { useSession } from '../../src/session';
 import { useSpoilers } from '../../src/spoilers';
+import { isTracking, liveTracking, startTracking, stopTracking } from '../../src/liveActivity';
 import { toggleFollowTeam, useFollowedTeams } from '../../src/follows';
 import { useLiveFixtures } from '../../src/live';
 import { useTheme } from '../../src/theme';
@@ -53,6 +54,7 @@ export default function MatchScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('facts');
+  const [tracked, setTracked] = useState(() => isTracking(id));
   const followed = useFollowedTeams();
   useLiveFixtures();
   useMatchRoom(id);
@@ -78,6 +80,8 @@ export default function MatchScreen() {
   const { fixture: f, events, lineups, stats, competition, venue, playerOfTheMatch } = q.data;
   const live = isLive(f.status);
   const covered = spoilers.hidden(f);
+  const soon = f.status === 'SCHEDULED' && new Date(f.kickoff).getTime() - Date.now() < 3 * 3600_000;
+  const canTrack = !!liveTracking && !!user && !user.anonymous && (live || soon);
   const flags = cfg.data?.flags;
 
   const hasTable = competition.type === 'LEAGUE' || !!table.data?.rows.length;
@@ -164,6 +168,12 @@ export default function MatchScreen() {
             )}
             {teamCol(f.awayTeam)}
           </View>
+          {canTrack && (
+            <Pressable onPress={async () => { if (tracked) await stopTracking(f.id); else await startTracking(f); setTracked(!tracked); }}
+              accessibilityRole="button" style={{ alignSelf: 'center', marginTop: spacing.sm, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: font.sm }}>{tracked ? t('track.stop') : liveTracking === 'activity' ? t('track.lockScreen') : t('track.pin')}</Text>
+            </Pressable>
+          )}
           {hasScore(f) && !covered && (
             <View style={{ flexDirection: 'row', marginTop: spacing.sm }}>
               {[f.homeTeam.id, f.awayTeam.id].map((tid, i) => (

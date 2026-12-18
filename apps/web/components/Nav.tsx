@@ -8,6 +8,8 @@ const LINKS = [
   { href: '/search', label: 'Search' },
   { href: '/compare', label: 'Compare' },
   { href: '/following', label: 'Following' },
+  { href: '/play', label: 'Play' },
+  { href: '/ask', label: 'Ask' },
   { href: '/news', label: 'News' },
 ];
 

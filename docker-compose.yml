@@ -10,5 +10,18 @@ services:
   redis:
     image: redis:7
     ports: ["6379:6379"]
+  # Full stack: `docker compose --profile full up --build` (API on :4000, mock data unless API_FOOTBALL_KEY is set).
+  api:
+    profiles: ["full"]
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    init: true
+    depends_on: [postgres, redis]
+    ports: ["4000:4000"]
+    environment:
+      DATABASE_URL: postgresql://pitchside:pitchside@postgres:5432/pitchside
+      REDIS_URL: redis://redis:6379
+      DATA_PROVIDER: ${DATA_PROVIDER:-mock}
+      API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 volumes:
   pgdata:

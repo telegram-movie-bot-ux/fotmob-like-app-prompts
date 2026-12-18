@@ -62,3 +62,72 @@ export async function toggleFollow(form: FormData) {
   if (form.get('on') === '1') await me.unfollow(kind, id); else await me.follow(kind, id);
   revalidatePath(back);
 }
+
+/* ---------- Phase 5: chat, predictions, leagues, Ask ---------- */
+
+const needToken = async (back: string) => {
+  const token = await getToken();
+  if (!token) redirect(`/login?next=${encodeURIComponent(back)}`);
+  return token;
+};
+
+export type FormState = { error: string | null; ok?: string };
+
+export async function postChat(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get('fixtureId'));
+  const token = await needToken(`/match/${id}?tab=chat`);
+  try { await apiAs(token).postChat(id, String(form.get('text') ?? '')); }
+  catch (e) { return { error: e instanceof ApiError ? e.message : 'Could not send.' }; }
+  revalidatePath(`/match/${id}`);
+  return { error: null };
+}
+
+export async function reportChat(form: FormData) {
+  const id = String(form.get('fixtureId'));
+  const token = await needToken(`/match/${id}?tab=chat`);
+  await apiAs(token).reportChat(String(form.get('messageId'))).catch(() => {});
+  revalidatePath(`/match/${id}`);
+}
+
+export async function predict(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get('fixtureId'));
+  const token = await needToken(`/match/${id}?tab=predict`);
+  try { await apiAs(token).predict(id, Number(form.get('home')), Number(form.get('away'))); }
+  catch (e) { return { error: e instanceof ApiError ? e.message : 'Could not save.' }; }
+  revalidatePath(`/match/${id}`);
+  return { error: null, ok: 'Prediction saved.' };
+}
+
+export async function leagueAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const token = await needToken('/play');
+  const me = apiAs(token);
+  try {
+    if (form.get('op') === 'join') await me.joinLeague(String(form.get('code') ?? ''));
+    else await me.createLeague(String(form.get('name') ?? ''));
+  } catch (e) { return { error: e instanceof ApiError ? e.message : 'Something went wrong.' }; }
+  revalidatePath('/play');
+  return { error: null, ok: form.get('op') === 'join' ? 'You joined the league.' : 'League created. Share the code with friends.' };
+}
+
+export type AskState = { error: string | null; question?: string; answer?: string | null; sources?: { kind: string; id: string; name: string }[]; remaining?: number | null; disabled?: boolean };
+
+export async function askAction(_prev: AskState, form: FormData): Promise<AskState> {
+  const question = String(form.get('question') ?? '').trim();
+  const token = await needToken('/ask');
+  if (!question) return { error: 'Ask a question.' };
+  try {
+    const r = await apiAs(token).ask(question);
+    return { error: null, question, ...r };
+  } catch (e) {
+    return { error: e instanceof ApiError ? e.message : 'The assistant is unavailable right now.', question };
+  }
+}
+
+export async function revealScore(form: FormData) {
+  const id = String(form.get('fixtureId'));
+  const jar = await cookies();
+  const list = (jar.get('ps_revealed')?.value ?? '').split('.').filter(Boolean);
+  if (!list.includes(id)) list.push(id);
+  jar.set('ps_revealed', list.slice(-200).join('.'), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365 });
+  revalidatePath(`/match/${id}`);
+}

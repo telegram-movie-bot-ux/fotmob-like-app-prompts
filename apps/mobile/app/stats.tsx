@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -20,6 +20,7 @@ export default function StatsScreen() {
   const signedIn = !!user && !user.anonymous;
   const q = useQuery({ queryKey: ['mystats', user?.id], queryFn: api.myStats, enabled: signedIn });
   const [w, setW] = useState(0);
+  const qc = useQueryClient();
   const s = q.data;
 
   if (!signedIn) return (
@@ -61,6 +62,9 @@ export default function StatsScreen() {
               <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>{t('mystats.share')}</Text>
             </Pressable>
             <Text style={{ color: colors.textMuted, fontSize: font.xs }}>{t('mystats.shareNote')}</Text>
+            <Pressable onPress={async () => { await api.rotateRecap().catch(() => null); void qc.invalidateQueries({ queryKey: ['mystats'] }); }} accessibilityRole="button">
+              <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('mystats.resetLink')}</Text>
+            </Pressable>
           </Card>
         </>
       )}

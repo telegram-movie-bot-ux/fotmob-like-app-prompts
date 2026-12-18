@@ -158,6 +158,7 @@ export function createApi(get: ApiRequest) {
     fantasyBoard: (gameweek?: string) => get<FantasyBoard>(`/v1/fantasy/leaderboard${qs({ gameweek })}`),
     watched: (fixtureId: string) => send<{ counted: boolean }>('POST', `/v1/me/watched/${enc(fixtureId)}`),
     myStats: () => get<MyStats>('/v1/me/stats'),
+    rotateRecap: () => send<{ recapPath: string }>('POST', '/v1/me/recap/rotate'),
     entitlements: () => get<Entitlements>('/v1/me/entitlements'),
     devPro: () => send<Entitlements>('POST', '/v1/me/dev/pro'),
     registerLiveActivity: (token: string, kind: 'start' | 'update', fixtureId?: string) => send<{ ok: true }>('POST', '/v1/me/live-activities', { token, kind, fixtureId }),

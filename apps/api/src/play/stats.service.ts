@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { User } from '@prisma/client';
 import { predictionAccuracy, recapSvg, type PersonalStats } from '@pitchside/core';
@@ -59,6 +60,12 @@ export class StatsService {
       chatMessages: chats,
       bestPrediction,
     };
+  }
+
+  async rotate(user: User) {
+    const token = randomBytes(18).toString('base64url');
+    await this.db.user.update({ where: { id: user.id }, data: { recapToken: token } });
+    return token;
   }
 
   /** Public card behind a secret token, so it can be shared as a link or image. */

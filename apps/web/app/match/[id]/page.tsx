@@ -4,11 +4,16 @@ import {
   compareStats, hasScore, isFinished, matchClock, pitchLayout, playerMatchFacts, ratingBand,
   type Fixture, type Lineup, type MatchEvent,
 } from '@pitchside/core';
-import { api } from '../../../lib/api';
+import { cookies } from 'next/headers';
+import { api, apiAs } from '../../../lib/api';
+import { getToken } from '../../../lib/session';
+import { revealScore, reportChat } from '../../actions';
+import { WinProbChart } from '../../../components/Phase5';
+import { ChatForm, PredictForm } from '../../../components/Phase5Forms';
 
 export const dynamic = 'force-dynamic';
 
-const TABS = [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['h2h', 'H2H'], ['table', 'Table']] as const;
+const TABS = [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['h2h', 'H2H'], ['table', 'Table'], ['chat', 'Chat'], ['predict', 'Predict']] as const;
 type Tab = (typeof TABS)[number][0];
 const ICON: Record<string, string> = { GOAL: '⚽', PENALTY_GOAL: '⚽', OWN_GOAL: '⚽', PENALTY_MISSED: '✕', YELLOW_CARD: '🟨', SECOND_YELLOW: '🟥', RED_CARD: '🟥', SUBSTITUTION: '⇄', VAR: '📺' };
 const STAT_LABEL: Record<string, string> = {
@@ -84,17 +89,91 @@ export default async function Match({ params, searchParams }: { params: Promise<
   const m = await api.match(id).catch(() => null);
   if (!m) notFound();
   const f = m.fixture;
-  const [cfg, preview, table] = await Promise.all([
+  const token = await getToken();
+  const me = token ? apiAs(token) : api;
+  const [cfg, preview, table, account, insight, wp, chat, pred, ratings] = await Promise.all([
     api.config().catch(() => null),
     tab === 'h2h' ? api.preview(id).catch(() => null) : null,
     api.standings(m.competition.id).catch(() => null),
+    token ? apiAs(token).me().catch(() => null) : null,
+    tab === 'facts' ? api.insight(id, 'en').catch(() => null) : null,
+    tab === 'facts' ? api.winProbability(id).catch(() => null) : null,
+    tab === 'chat' ? api.chat(id).catch(() => null) : null,
+    tab === 'predict' ? me.prediction(id).catch(() => null) : null,
+    tab === 'predict' && isFinished(f.status) ? me.fanRatings(id).catch(() => null) : null,
   ]);
+  // Spoiler-free mode (account setting): cover the score until "reveal" is pressed for this match.
+  const revealed = ((await cookies()).get('ps_revealed')?.value ?? '').split('.');
+  const covered = !!account?.prefs.hideScores && hasScore(f) && !revealed.includes(f.id);
+  const signedIn = !!account && !account.user.anonymous;
   const hasTable = m.competition.type === 'LEAGUE' || !!table?.rows.length;
   const goals = (tid: string) => m.events.filter((e) => isGoal(e) && e.teamId === tid).map((e) => `${e.playerName?.split(' ').slice(-1)[0]} ${e.minute}'`).join(', ');
 
+  const revealForm = (
+    <form action={revealScore} className="card pad" style={{ textAlign: 'center' }}>
+      <input type="hidden" name="fixtureId" value={f.id} />
+      <p>🙈 <b>Score hidden</b> (spoiler-free mode)</p>
+      <button className="btn">Reveal score and details</button>
+    </form>
+  );
   let body: React.ReactNode;
-  if (tab === 'facts') body = (
+  if (covered && ['facts', 'stats', 'chat', 'predict'].includes(tab)) body = revealForm;
+  else if (tab === 'chat') body = (
+    <section className="card pad">
+      <p className="section-title">Match chat</p>
+      {!chat?.messages.length && <p className="muted">{chat?.open === false ? 'Chat opens a day before kick-off and closes a day after.' : 'No messages yet.'}</p>}
+      {chat?.messages.slice(-80).map((c) => (
+        <div key={c.id} className="chat-msg">
+          <small>{c.name}{c.pro ? ' · PRO' : ''} · {new Date(c.createdAt).toISOString().slice(11, 16)} UTC</small>
+          {signedIn && c.userId !== account?.user.id && (
+            <form action={reportChat}><input type="hidden" name="fixtureId" value={f.id} /><input type="hidden" name="messageId" value={c.id} /> <button className="linkish">Report</button></form>
+          )}
+          <div>{c.text}</div>
+        </div>
+      ))}
+      {chat?.open && (signedIn ? <ChatForm fixtureId={f.id} /> : <p><Link href={`/login?next=/match/${f.id}?tab=chat`}>Sign in</Link> to join the chat.</p>)}
+      <p className="muted" style={{ fontSize: 12 }}>Refresh for new messages. The app updates live.</p>
+    </section>
+  );
+  else if (tab === 'predict') {
+    const open = (f.status === 'SCHEDULED' || f.status === 'TBD') && new Date(f.kickoff) > new Date();
+    const mine = pred?.mine ?? null;
+    const c = pred?.crowd;
+    const p = (x: number) => `${Math.round(x * 100)}%`;
+    body = (
+      <>
+        <section className="card pad" style={{ textAlign: 'center' }}>
+          <p className="section-title">Predict the score</p>
+          {open ? (signedIn ? <PredictForm fixtureId={f.id} home={f.homeTeam.shortName} away={f.awayTeam.shortName} mine={mine} /> : <p><Link href={`/login?next=/match/${f.id}?tab=predict`}>Sign in</Link> to predict.</p>)
+            : mine ? <p>Your prediction: <b>{mine.home}-{mine.away}</b>{mine.points != null ? ` · ${mine.points} point${mine.points === 1 ? '' : 's'}` : ' · points at full time'}</p>
+            : <p className="muted">Predictions closed at kick-off.</p>}
+          <p className="muted" style={{ fontSize: 13 }}>3 points for the exact score, 1 for the right result.</p>
+          {!!c?.count && <p className="muted">{c.count} predictions: {f.homeTeam.shortName} {p(c.home)} · draw {p(c.draw)} · {f.awayTeam.shortName} {p(c.away)}</p>}
+        </section>
+        {ratings && (
+          <section className="card">
+            <h3>Fans vs. algorithm <small>rate players in the app</small></h3>
+            <table>
+              <thead><tr><th style={{ textAlign: 'left' }}>Player</th><th>Algorithm</th><th>Fans</th><th>Votes</th></tr></thead>
+              <tbody>{ratings.players.map((r) => (
+                <tr key={r.playerId}><td style={{ textAlign: 'left' }}><Link href={`/player/${r.playerId}`}>{r.name}</Link></td><td>{r.algorithm != null ? <Rating r={r.algorithm} /> : '–'}</td><td><b>{r.fans ?? '–'}</b></td><td className="muted">{r.votes}</td></tr>
+              ))}</tbody>
+            </table>
+          </section>
+        )}
+      </>
+    );
+  }
+  else if (tab === 'facts') body = (
     <>
+      {insight && (
+        <section className="card pad insight">
+          <p className="section-title">✨ {insight.kind === 'preview' ? 'Preview' : insight.kind === 'live' ? 'Live summary' : 'Match report'}</p>
+          <p>{insight.text}</p>
+          <p className="muted" style={{ fontSize: 12 }}>{insight.source === 'ai' ? 'Written by AI from Pitchside match data' : 'Summary from Pitchside match data'}</p>
+        </section>
+      )}
+      {wp && <WinProbChart f={f} wp={wp} xg={!!cfg?.flags.xg} />}
       {m.playerOfTheMatch && (
         <section className="card pad" style={{ borderColor: 'var(--accent)' }}>
           <p className="section-title">Player of the Match</p>
@@ -165,13 +244,15 @@ export default async function Match({ params, searchParams }: { params: Promise<
     <>
       <p className="muted"><Link href="/">← Matches</Link> · {m.competition.name}{f.round ? ` · ${f.round}` : ''}</p>
       <section className="card" style={{ padding: 24, display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', textAlign: 'center', gap: 12 }}>
-        <div><h2 style={{ margin: 0 }}><Link href={`/team/${f.homeTeam.id}`}>{f.homeTeam.name}</Link></h2><div className="muted" style={{ fontSize: 13 }}>{goals(f.homeTeam.id)}</div></div>
+        <div><h2 style={{ margin: 0 }}><Link href={`/team/${f.homeTeam.id}`}>{f.homeTeam.name}</Link></h2><div className="muted" style={{ fontSize: 13 }}>{covered ? '' : goals(f.homeTeam.id)}</div></div>
         <div>
-          <div style={{ fontSize: 44, fontWeight: 900 }}>{hasScore(f) ? `${f.score.home} – ${f.score.away}` : matchClock(f, 'en-GB', 'UTC')}</div>
+          {covered ? (
+            <form action={revealScore}><input type="hidden" name="fixtureId" value={f.id} /><button className="reveal" title="Reveal score">? – ?</button></form>
+          ) : <div style={{ fontSize: 44, fontWeight: 900 }}>{hasScore(f) ? `${f.score.home} – ${f.score.away}` : matchClock(f, 'en-GB', 'UTC')}</div>}
           <div className="muted">{hasScore(f) ? matchClock(f) : new Date(f.kickoff).toUTCString().slice(0, 16)}</div>
-          {f.halfTimeScore.home != null && <div className="muted" style={{ fontSize: 12 }}>HT {f.halfTimeScore.home}-{f.halfTimeScore.away}</div>}
+          {!covered && f.halfTimeScore.home != null && <div className="muted" style={{ fontSize: 12 }}>HT {f.halfTimeScore.home}-{f.halfTimeScore.away}</div>}
         </div>
-        <div><h2 style={{ margin: 0 }}><Link href={`/team/${f.awayTeam.id}`}>{f.awayTeam.name}</Link></h2><div className="muted" style={{ fontSize: 13 }}>{goals(f.awayTeam.id)}</div></div>
+        <div><h2 style={{ margin: 0 }}><Link href={`/team/${f.awayTeam.id}`}>{f.awayTeam.name}</Link></h2><div className="muted" style={{ fontSize: 13 }}>{covered ? '' : goals(f.awayTeam.id)}</div></div>
       </section>
       <nav className="tabs" aria-label="Match sections">
         {TABS.filter(([k]) => k !== 'table' || hasTable).map(([k, label]) => <Link key={k} href={`/match/${id}?tab=${k}`} className={tab === k ? 'active' : ''} aria-current={tab === k ? 'page' : undefined}>{label}</Link>)}

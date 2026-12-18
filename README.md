@@ -2,7 +2,9 @@
 
 An original football live-score and stats app with its own brand (deep green + electric lime). It runs on iOS, Android and the web.
 
-**Status: Phases 1–4 of 5 done.** That covers the architecture, data ingest, live updates, the app shell, the full Match Center, league, team and player pages with search and comparison, and now accounts, onboarding, the Following feed, push notifications, news and transfers, and calendar export.
+**Status: all 5 phases built.** That covers the architecture, data ingest, live updates, the app shell, the full Match Center, league, team and player pages with search and comparison, accounts, onboarding, the Following feed, push notifications, news and transfers, calendar export, and the Phase 5 upgrades: AI match insights and "Ask Pitchside", live win probability, spoiler-free mode, match chat, predictions and prediction leagues, fan ratings, a fantasy game, personal stats with a shareable recap card, a Pro subscription with light ads, iPhone Live Activities and widgets, an Android widget and live-score card, Apple Watch and Wear OS apps, a Docker image and CI.
+
+Parts that need Xcode, Android Studio or store accounts are written but could not be compiled or run where they were built. See [What still needs your machine](#what-still-needs-your-machine).
 
 ![Matches, dark](docs/screenshots/1-matches-dark.png)
 
@@ -13,6 +15,7 @@ apps/
   api/      NestJS + Prisma (PostgreSQL) + Redis + Socket.IO
   mobile/   Expo (React Native, expo-router) for iOS / Android / web
   web/      Next.js
+  wear/     Wear OS app (Kotlin, Jetpack Compose) — standalone, reads the public API
 packages/
   core/     Shared TypeScript: domain types, live protocol, diffing, brand tokens, feature flags, formatters
 ```
@@ -81,6 +84,22 @@ API-Football ──► ingest worker ──► PostgreSQL (normalized schema)
 | `GET /v1/news` · `/v1/news/:id` | News with `scope=following\|all`, `lang`, team/player/competition filters and paging |
 | `GET /v1/transfers?status=rumour\|confirmed` | Transfer centre: confirmed moves from data plus rumour and confirmation stories, each with a reliability label |
 
+**Phase 5: AI, play, social and billing.**
+
+| Endpoint | Description |
+|---|---|
+| `GET /v1/fixtures/:id/insight?lang=` | AI preview before kick-off, live summary during the match, report after full time. Written only from our own match data; falls back to a template without an AI key |
+| `GET /v1/fixtures/:id/win-probability` | Home/draw/away probability over the match, recomputed from score, minute, red cards and pre-match strength |
+| `POST /v1/ask` | "Ask Pitchside": answers stats questions by calling read-only database tools (search, standings, leaders, player, team, fixtures). Free users get 5 a day; Pro gets more |
+| `GET/POST /v1/fixtures/:id/chat` · 🔒 `POST /v1/chat/:messageId/report` | Match chat with a word filter, link stripping, rate limits, and auto-hide after reports. New messages arrive over the socket |
+| `GET` · 🔒 `PUT /v1/fixtures/:id/ratings` | Fan ratings for each player after full time, next to the algorithm's rating |
+| `GET` · 🔒 `PUT /v1/fixtures/:id/prediction` · 🔒 `GET /v1/me/predictions/upcoming` | Score predictions, open until kick-off. 3 points for an exact score, 1 for the right result |
+| 🔒 `GET /v1/me/leagues` · `POST /v1/leagues` · `POST /v1/leagues/join` · `DELETE /v1/leagues/:id/membership` · `GET /v1/leaderboard?league=` | Prediction leagues with invite codes, and leaderboards (global or per league) |
+| `GET /v1/fantasy/players` · 🔒 `GET/PUT /v1/me/fantasy` · 🔒 `GET /v1/fantasy/leaderboard` | Fantasy 5: pick five players within a budget, captain scores double, weekly points from our ratings |
+| 🔒 `POST /v1/me/watched/:fixtureId` · `GET /v1/me/stats` · `POST /v1/me/recap/rotate` · `GET /v1/recap/:token.svg` | Matches watched, prediction accuracy, fantasy points, and a shareable season recap card (its link can be reset) |
+| 🔒 `GET /v1/me/entitlements` · `POST /v1/billing/revenuecat` | Pro status, and the RevenueCat webhook that grants and ends it |
+| 🔒 `POST/DELETE /v1/me/live-activities` · 🔒 `PUT /v1/fixtures/:id/live-card` | Register an iPhone Live Activity push token, or pin a match's live-score card on Android |
+
 Team, league and player data is fetched from the provider on first view and then cached (profiles 12–24 h, injuries and fixtures 6 h). League player stats are paged and stop early when the daily request budget falls below 40%.
 
 ## Run it
@@ -127,6 +146,41 @@ How alerts are decided (`packages/core/src/notifications.ts`): each alert type h
 
 The web app stores the session in an httpOnly cookie (`ps_token`), so the browser's JavaScript never sees the token. Apple and Google sign-in are mobile-only for now.
 
+### AI, Pro and ads (Phase 5)
+
+* **AI:** set `ANTHROPIC_API_KEY` on the API. Match insights and Ask Pitchside use the Claude Messages API with prompt caching and a manual tool loop over read-only database tools, so the model only sees our own data. Without a key, match text comes from templates and Ask is switched off. `AI_ENABLED=false` turns AI off even with a key.
+* **Pro:** create a RevenueCat project with an entitlement called `pro` (or set `REVENUECAT_ENTITLEMENT`), add the public SDK keys as `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` in `apps/mobile/.env`, and point RevenueCat's webhook at `POST /v1/billing/revenuecat` with the Authorization value set to `REVENUECAT_WEBHOOK_SECRET`. For local testing, `DEV_GRANT_PRO=true` adds a "Get Pro (dev)" button.
+* **Ads:** free users see one banner on the Matches tab; Pro users see none. Development builds use Google's test ads. For real ads set `ADMOB_IOS_APP_ID` / `ADMOB_ANDROID_APP_ID` (build time) and `EXPO_PUBLIC_ADMOB_IOS_BANNER` / `EXPO_PUBLIC_ADMOB_ANDROID_BANNER`.
+* **Feature switches:** `FEATURE_AI_INSIGHTS`, `FEATURE_CHAT`, `FEATURE_PREDICTIONS`, `FEATURE_FANTASY` (all on by default), plus `FEATURE_XG`, `FEATURE_SHOT_MAP`, `FEATURE_MOMENTUM` (off until you add an xG provider).
+
+### Native builds: widgets, Live Activities, watch apps
+
+Widgets, Live Activities, RevenueCat and AdMob are native code, so they need a development build (`expo-dev-client`), not Expo Go.
+
+```bash
+cd apps/mobile
+cp .env.example .env               # fill in the keys you have
+APPLE_TEAM_ID=XXXXXXXXXX npx expo prebuild --clean
+npx expo run:ios                   # or: npx expo run:android
+# or in the cloud: npx eas-cli build --profile development --platform all
+```
+
+* **iPhone:** `targets/widgets` adds the Next Match widget and the match Live Activity with Dynamic Island; `targets/watch` adds the Apple Watch app. They share data through the app group `group.app.pitchside.mobile`, which you need to register in your Apple developer account. In the app, tap **Track** on a live match to start a Live Activity; the API then updates it with APNs pushes (set the APNs keys).
+* **Android:** the Next Match home-screen widget is built in; **Track** on a live match pins a quiet live-score notification that the API updates with FCM.
+* **Wear OS:** open `apps/wear` in Android Studio and run it on a watch or emulator. Set the `PITCHSIDE_API_URL` environment variable to your API's address before building (see `apps/wear/README.md`).
+* **Store builds:** `eas.json` has `development`, `preview` and `production` profiles. Set `EAS_PROJECT_ID`, then `npx eas-cli build --profile production` and `npx eas-cli submit`.
+
+### Deploy the API
+
+`apps/api/Dockerfile` builds a production image that runs migrations on start. From the repo root:
+
+```bash
+docker build -f apps/api/Dockerfile -t pitchside-api .
+docker compose --profile full up -d
+```
+
+Run it with `--init` (compose sets `init: true`). With several replicas, set `INGEST_ENABLED=false` on all but one. CI (`.github/workflows/ci.yml`) builds, migrates, tests and type-checks everything on each push.
+
 ### Switch to real data (API-Football)
 
 1. Get a key at api-football.com (dashboard.api-football.com).
@@ -146,7 +200,7 @@ The free plan (100 requests a day) is enough to try the app, but not for 15-seco
 
 ```bash
 pnpm --filter @pitchside/core build && node --test packages/core/dist/*.test.js
-pnpm --filter @pitchside/api build && cd apps/api && node --test dist/**/*.test.js dist/*/*/*.test.js
+pnpm --filter @pitchside/api build && pnpm --filter @pitchside/api test
 ```
 
 These cover:
@@ -161,6 +215,8 @@ These cover:
 * transfer rumour/confirmed classification, news tagging, RSS/Atom/RDF parsing, calendar (.ics) escaping and line folding
 * password hashing, Apple/Google ID-token checks against a local key set
 * FCM and APNs senders against fake servers, including dead-token handling
+* win probability, chat moderation, prediction scoring, fantasy squad rules and points, recap card, plan limits, score hiding
+* AI insights with a fake model (normal answer, refusal, error), the Ask tool loop and its daily limit, the RevenueCat webhook, and Live Activity pushes
 
 ## Roadmap
 
@@ -190,11 +246,31 @@ These cover:
    * **News and transfer centre:** licensed RSS/Atom feeds, tagged with teams, players and leagues, filtered to your follows, English or Spanish; rumours vs. confirmed with a reliability label
    * **Calendar:** subscribe to your followed teams' fixtures in any calendar app; the link can be reset
    * **Web:** sign in and create an account, Following page, News and Transfers, follow buttons on team, league and player pages, calendar link
-5. AI insights, win probability, spoiler-free mode, Live Activities and widgets, social, fantasy, watch apps, Pro subscription, store builds
+5. ✅ Upgrades and launch prep, on mobile and web:
+   * **AI:** match preview, live summary and post-match report in English or Spanish, grounded only in our data; "Ask Pitchside" chat for stats questions
+   * **Win probability** chart that updates live
+   * **Spoiler-free mode** everywhere: scores are covered until you tap
+   * **Social:** match chat with moderation and reports, fan vs. algorithm player ratings, score predictions with friends' leagues and leaderboards
+   * **Play tab:** predictions, Fantasy 5, My season stats with a shareable recap card
+   * **Pro:** RevenueCat subscription (no ads, unlimited Ask), one banner ad for free users
+   * **Native:** iPhone Next Match widget, Live Activity with Dynamic Island, Apple Watch app; Android Next Match widget and live-score card; Wear OS app
+   * **Launch:** Docker image for the API, CI workflow, EAS build profiles, privacy manifest
+
+## What still needs your machine
+
+These parts are written, but this project was built in a Linux cloud container without Xcode, Android Studio, a phone or store accounts, so they have **not been compiled or run**:
+
+* The iPhone widget, Live Activity, Dynamic Island and Apple Watch app (Swift) — need Xcode, an Apple developer account and the app group. The Expo config was checked: `expo prebuild` generates the targets, entitlements and Info.plist entries.
+* The Android Next Match widget and the Wear OS app (Kotlin) — need Android Studio. `expo prebuild` generates the widget receiver.
+* RevenueCat purchases and AdMob ads — need a development build and your accounts. The server side (webhook, entitlements, limits) is tested.
+* Real AI answers — the AI code is tested against a fake model. Real answers need an `ANTHROPIC_API_KEY`.
+* Push delivery, including Live Activity updates — tested against fake APNs and FCM servers only.
+* Building the Docker image — the image's runtime stage was built and run against Postgres and Redis, but the full build couldn't download packages inside Docker there. It should build normally on your machine and in CI.
 
 ## Known gaps
 
-* The web and mobile apps share types, logic and brand tokens through `@pitchside/core`, but **not UI components** yet. Sharing components through react-native-web comes in a later phase.
+* The web and mobile apps share types, logic, the API client and brand tokens through `@pitchside/core`, but **not UI components**.
+* Fantasy on the web shows the Play overview and links to the app; picking a squad is in the mobile app.
 * Competition type and gender for API-Football are guessed from league names. Syncing `/leagues` would give exact values.
 * **Not available from API-Football:** squad market values, a club's trophy history and an xG table. These need another source (the xG table can use the Sportmonks add-on).
 * **Search needs the `pg_trgm` extension.** The migration creates it, which needs a database role allowed to create extensions (managed Postgres services usually allow `pg_trgm`).

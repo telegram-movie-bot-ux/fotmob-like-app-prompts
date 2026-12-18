@@ -10,6 +10,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../src/theme';
 import { startSession, useSession } from '../src/session';
 import { initBilling } from '../src/billing';
+import { useWidgetSync } from '../src/widgets/useWidgetSync';
+import { useLiveActivityTokens } from '../src/liveActivity';
 import { syncFollows } from '../src/follows';
 import { listenForTaps, resumePush } from '../src/push';
 
@@ -34,6 +36,8 @@ function Shell() {
   // Store purchases are tied to the signed-in account (guests can't buy Pro).
   const uid = session.user && !session.user.anonymous ? session.user.id : null;
   useEffect(() => { void initBilling(uid).catch(() => {}); }, [uid]);
+  useWidgetSync();
+  useLiveActivityTokens(uid);
 
   // First launch: show onboarding once (unless skipped or already done on this account).
   useEffect(() => {
