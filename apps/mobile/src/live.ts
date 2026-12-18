@@ -5,7 +5,7 @@ import { applyPatch, rooms, WS_NAMESPACE, type ClientToServer, type CompetitionF
 import { API_URL } from './config';
 
 let socket: Socket<ServerToClient, ClientToServer> | null = null;
-function getSocket() {
+export function getSocket() {
   if (!socket) socket = io(`${API_URL}${WS_NAMESPACE}`, { transports: ['websocket'], reconnectionDelayMax: 10_000 });
   return socket;
 }

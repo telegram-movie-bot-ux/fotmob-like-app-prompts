@@ -9,6 +9,10 @@ export interface PushMessage {
   threadId?: string;
   /** Drop if not delivered within this many seconds. */
   ttlSeconds?: number;
+  /** Android notification channel (default 'match-events'). */
+  channelId?: string;
+  /** Low-priority and silent: used for the live-score card that updates in place. */
+  quiet?: boolean;
 }
 
 export type SendResult = 'ok' | 'dead-token' | 'error';

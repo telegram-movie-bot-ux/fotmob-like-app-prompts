@@ -33,22 +33,37 @@ export class ApnsSender implements PushSender {
   close() { this.session?.close(); this.session = null; }
 
   async send(token: string, msg: PushMessage): Promise<SendResult> {
+    const headers: Record<string, string> = {
+      'apns-topic': this.cfg.bundleId, 'apns-push-type': 'alert', 'apns-priority': '10',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + (msg.ttlSeconds ?? 3600)),
+    };
+    if (msg.collapseKey) headers['apns-collapse-id'] = msg.collapseKey.slice(0, 64);
+    const payload = { aps: { alert: { title: msg.title, body: msg.body }, sound: 'default', ...(msg.threadId ? { 'thread-id': msg.threadId } : {}) }, ...msg.data };
+    return this.post(token, headers, payload);
+  }
+
+  /**
+   * ActivityKit push: starts (push-to-start token), updates or ends a Live Activity.
+   * Priority 5 for routine updates (Apple budgets priority 10), 10 for goals, kick-off and full time.
+   */
+  sendLiveActivity(token: string, aps: Record<string, unknown>, urgent: boolean): Promise<SendResult> {
+    return this.post(token, {
+      'apns-topic': `${this.cfg.bundleId}.push-type.liveactivity`, 'apns-push-type': 'liveactivity', 'apns-priority': urgent ? '10' : '5',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + 600),
+    }, { aps: { timestamp: Math.floor(Date.now() / 1000), ...aps } });
+  }
+
+  private async post(token: string, extra: Record<string, string>, body: unknown): Promise<SendResult> {
     try {
-      const headers: Record<string, string> = {
-        ':method': 'POST', ':path': `/3/device/${token}`,
-        authorization: `bearer ${await this.providerToken()}`,
-        'apns-topic': this.cfg.bundleId, 'apns-push-type': 'alert', 'apns-priority': '10',
-        'apns-expiration': String(Math.floor(Date.now() / 1000) + (msg.ttlSeconds ?? 3600)),
-      };
-      if (msg.collapseKey) headers['apns-collapse-id'] = msg.collapseKey.slice(0, 64);
-      const payload = JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default', ...(msg.threadId ? { 'thread-id': msg.threadId } : {}) }, ...msg.data });
+      const headers: Record<string, string> = { ':method': 'POST', ':path': `/3/device/${token}`, authorization: `bearer ${await this.providerToken()}`, ...extra };
+      const payload = JSON.stringify(body);
       const { status, reason } = await new Promise<{ status: number; reason?: string }>((resolve, reject) => {
         const req = this.conn().request(headers);
-        let status = 0, body = '';
+        let status = 0, text = '';
         req.setTimeout(10_000, () => req.close());
         req.on('response', (h) => { status = Number(h[':status']); });
-        req.on('data', (d) => { body += d; });
-        req.on('end', () => resolve({ status, reason: body ? (JSON.parse(body) as { reason?: string }).reason : undefined }));
+        req.on('data', (d) => { text += d; });
+        req.on('end', () => resolve({ status, reason: text ? (JSON.parse(text) as { reason?: string }).reason : undefined }));
         req.on('error', reject);
         req.end(payload);
       });

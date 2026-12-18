@@ -43,10 +43,14 @@ export class FcmSender implements PushSender {
             notification: { title: msg.title, body: msg.body },
             data: msg.data,
             android: {
-              priority: 'high',
+              priority: msg.quiet ? 'normal' : 'high',
               ttl: `${msg.ttlSeconds ?? 3600}s`,
               ...(msg.collapseKey ? { collapse_key: msg.collapseKey } : {}),
-              notification: { channel_id: 'match-events', ...(msg.collapseKey ? { tag: msg.collapseKey } : {}) },
+              notification: {
+                channel_id: msg.channelId ?? 'match-events',
+                ...(msg.collapseKey ? { tag: msg.collapseKey } : {}),
+                ...(msg.quiet ? { notification_priority: 'PRIORITY_LOW', default_sound: false, default_vibrate_timings: false } : {}),
+              },
             },
           },
         }),

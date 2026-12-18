@@ -149,5 +149,16 @@ export class AuthService {
   }
 
   /** Deletes the account and everything tied to it (required by the app stores). */
-  async deleteAccount(user: User) { await this.db.user.delete({ where: { id: user.id } }); }
+  /** Removes the account and everything tied to it. Leagues the user owned pass to their longest-standing member. */
+  async deleteAccount(user: User) {
+    await this.db.$transaction(async (tx) => {
+      await tx.predictionLeagueMember.deleteMany({ where: { userId: user.id } });
+      await tx.chatReport.deleteMany({ where: { userId: user.id } });
+      for (const l of await tx.predictionLeague.findMany({ where: { ownerId: user.id }, include: { members: { orderBy: { joinedAt: 'asc' }, take: 1 } } })) {
+        if (l.members[0]) await tx.predictionLeague.update({ where: { id: l.id }, data: { ownerId: l.members[0].userId } });
+        else await tx.predictionLeague.delete({ where: { id: l.id } });
+      }
+      await tx.user.delete({ where: { id: user.id } });
+    });
+  }
 }

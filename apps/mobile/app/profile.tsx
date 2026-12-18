@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { font, radius, spacing } from '@pitchside/core';
-import { api, qk } from '../../src/api';
-import { API_URL } from '../../src/config';
-import { Button, NavRow } from '../../src/components/SettingRow';
-import { useFollows } from '../../src/follows';
-import { LANGUAGES } from '../../src/i18n';
-import { signOut, updateMe, useSession } from '../../src/session';
-import { useTheme, type ThemePref } from '../../src/theme';
+import { api, qk } from '../src/api';
+import { API_URL } from '../src/config';
+import { Button, NavRow } from '../src/components/SettingRow';
+import { useFollows } from '../src/follows';
+import { LANGUAGES } from '../src/i18n';
+import { signOut, updateMe, useSession } from '../src/session';
+import { useTheme, type ThemePref } from '../src/theme';
 
 export default function ProfileScreen() {
+  // Opened from the header button on every tab.
   const { colors, pref, setPref } = useTheme();
   const { t, i18n } = useTranslation();
   const session = useSession();
@@ -20,6 +21,7 @@ export default function ProfileScreen() {
   const inbox = useQuery({ queryKey: qk.inbox, queryFn: api.inbox, enabled: session.ready, refetchInterval: 60_000 });
   const cal = useQuery({ queryKey: ['calendar', session.user?.id], queryFn: api.calendar, enabled: session.ready });
   const u = session.user;
+  const ent = useQuery({ queryKey: ['entitlements', u?.id], queryFn: api.entitlements, enabled: !!u });
 
   const Segment = <T extends string>({ options, value, onChange }: { options: [T, string][]; value: string; onChange: (v: T) => void }) => (
     <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 3 }}>
@@ -48,6 +50,7 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: 40 }}>
+      <Stack.Screen options={{ title: t('tabs.profile') }} />
       <Section title={t('profile.account')}>
         {!u || u.anonymous ? (
           <>
@@ -70,6 +73,8 @@ export default function ProfileScreen() {
       </Section>
 
       <Section title={t('profile.notifications')}>
+        <NavRow icon="💎" label={t('pro.title')} value={ent.data?.plan === 'pro' ? t('pro.active') : t('pro.free')} onPress={() => router.push('/pro')} />
+        <NavRow icon="📊" label={t('mystats.title')} onPress={() => router.push('/stats')} />
         <NavRow icon="🔔" label={t('profile.notifications')} onPress={() => router.push('/notifications')} />
         <NavRow icon="📥" label={t('profile.inbox')} value={inbox.data?.unread ? String(inbox.data.unread) : undefined} onPress={() => router.push('/inbox')} />
         <NavRow icon="⭐" label={t('profile.follows')} value={String(follows.count)} onPress={() => router.push('/follows')} />

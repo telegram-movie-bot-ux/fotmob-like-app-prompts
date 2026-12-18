@@ -27,6 +27,12 @@ export interface AppConfig {
     logOnly: boolean;
   };
   news: { feeds: NewsFeedConfig[]; mock: boolean; refreshMinutes: number };
+  /** AI match insights and Ask Pitchside. Off (template text, no chat model) without a key. */
+  ai: { enabled: boolean; model: string; askPerDayPro: number };
+  /** RevenueCat webhook: shared secret in the Authorization header, and the entitlement that means Pro. */
+  billing: { revenueCatWebhookSecret: string | null; entitlement: string };
+  /** Lets a developer grant Pro to their own account without a store purchase. Never set in production. */
+  devGrantPro: boolean;
 }
 
 export interface NewsFeedConfig { name: string; url: string; lang: string; tier: 'high' | 'medium' | 'low' }
@@ -75,6 +81,12 @@ export function loadConfig(env = process.env): AppConfig {
       xg: bool(env.FEATURE_XG, false),
       shotMap: bool(env.FEATURE_SHOT_MAP, false),
       momentum: bool(env.FEATURE_MOMENTUM, false),
+      // Match text always works: written by AI with a key, from templates without one.
+      aiInsights: bool(env.FEATURE_AI_INSIGHTS, true),
+      ask: bool(env.AI_ENABLED, !!env.ANTHROPIC_API_KEY),
+      socialChat: bool(env.FEATURE_CHAT, true),
+      fantasy: bool(env.FEATURE_FANTASY, true),
+      predictions: bool(env.FEATURE_PREDICTIONS, true),
     },
     trustProxy: env.TRUST_PROXY ?? 'loopback',
     publicUrl: (env.PUBLIC_URL ?? `http://localhost:${num(env.PORT, 4000)}`).replace(/\/$/, ''),
@@ -92,6 +104,9 @@ export function loadConfig(env = process.env): AppConfig {
       };
     })(),
     news: { feeds: feeds(env.NEWS_FEEDS), mock: bool(env.NEWS_MOCK, provider === 'mock'), refreshMinutes: Math.max(5, num(env.NEWS_REFRESH_MINUTES, 15)) },
+    ai: { enabled: bool(env.AI_ENABLED, !!env.ANTHROPIC_API_KEY), model: env.AI_MODEL || 'claude-opus-5-5', askPerDayPro: Math.max(1, num(env.AI_ASK_PER_DAY_PRO, 200)) },
+    billing: { revenueCatWebhookSecret: env.REVENUECAT_WEBHOOK_SECRET || null, entitlement: env.REVENUECAT_ENTITLEMENT || 'pro' },
+    devGrantPro: bool(env.DEV_GRANT_PRO, false) && env.NODE_ENV !== 'production',
   };
 }
 

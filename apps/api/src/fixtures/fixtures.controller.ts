@@ -1,12 +1,12 @@
 import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
 import type Redis from 'ioredis';
-import { isLive, playerOfTheMatch, type MatchCenterExtras, type MatchPreview, type Venue, type Competition, type CompetitionFixtures, type Lineup, type MatchDetail, type MatchEvent, type TeamMatchStat } from '@pitchside/core';
+import { isLive, type MatchPreview, type CompetitionFixtures } from '@pitchside/core';
 import { PrismaService } from '../common/prisma.service';
 import { REDIS } from '../common/redis';
 import { isValidTimeZone, zonedDayRange } from '../common/time';
 import { toFixture } from '../ingest/store';
+import { MatchCenterService, type FullMatch } from './match-center.service';
 import { toCompetition } from '../competitions/competitions.controller';
-import { MatchCenterService } from './match-center.service';
 
 const LIVE = ['LIVE_1H', 'HALF_TIME', 'LIVE_2H', 'EXTRA_TIME', 'BREAK_ET', 'PENALTIES', 'INTERRUPTED'];
 
@@ -50,27 +50,8 @@ export class FixturesController {
   }
 
   @Get(':id')
-  async detail(@Param('id') id: string): Promise<MatchDetail & MatchCenterExtras & { competition: Competition }> {
-    const query = () => this.db.fixture.findUnique({
-      where: { id },
-      include: { homeTeam: true, awayTeam: true, competition: true, events: { orderBy: [{ minute: 'asc' }, { addedMinute: 'asc' }] }, lineups: true, stats: true },
-    });
-    let r = await query();
-    if (!r) throw new NotFoundException();
-    if (await this.mc.ensureDetails(r.id, r.kickoff, r.lineups.length > 0, r.stats.length > 0, ['FINISHED', 'FINISHED_AET', 'FINISHED_PEN'].includes(r.status))) r = (await query())!;
-    const lineups = r.lineups.map((l): Lineup => ({ fixtureId: l.fixtureId, teamId: l.teamId, formation: l.formation, coach: l.coach, players: l.players as unknown as Lineup['players'] }));
-    const fixture = toFixture(r);
-    const v = r.venueId ? await this.db.venue.findUnique({ where: { id: r.venueId } }) : null;
-    const venue: Venue | null = v ? { id: v.id, name: v.name, city: v.city, capacity: v.capacity, imageUrl: v.imageUrl } : null;
-    return {
-      fixture,
-      competition: toCompetition(r.competition),
-      events: r.events as MatchEvent[],
-      lineups,
-      stats: r.stats.map((s): TeamMatchStat => ({ fixtureId: s.fixtureId, teamId: s.teamId, stats: s.stats as TeamMatchStat['stats'] })),
-      venue,
-      playerOfTheMatch: playerOfTheMatch(fixture, lineups),
-    };
+  detail(@Param('id') id: string): Promise<FullMatch> {
+    return this.mc.detail(id);
   }
 
   /** Recent form of both teams and their head-to-head record before this match. */

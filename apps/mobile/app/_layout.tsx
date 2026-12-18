@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../src/theme';
 import { startSession, useSession } from '../src/session';
+import { initBilling } from '../src/billing';
 import { syncFollows } from '../src/follows';
 import { listenForTaps, resumePush } from '../src/push';
 
@@ -30,6 +31,10 @@ function Shell() {
     return listenForTaps();
   }, []);
 
+  // Store purchases are tied to the signed-in account (guests can't buy Pro).
+  const uid = session.user && !session.user.anonymous ? session.user.id : null;
+  useEffect(() => { void initBilling(uid).catch(() => {}); }, [uid]);
+
   // First launch: show onboarding once (unless skipped or already done on this account).
   useEffect(() => {
     if (!session.ready || !session.user || session.user.onboarded || segments[0] === 'onboarding') return;
@@ -44,6 +49,7 @@ function Shell() {
         <Stack.Screen name="match/[id]" options={{ title: '' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="auth" options={{ presentation: 'modal', title: '' }} />
+        <Stack.Screen name="pro" options={{ presentation: 'modal', title: '' }} />
       </Stack>
     </>
   );

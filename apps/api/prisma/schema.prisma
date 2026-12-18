@@ -113,27 +113,27 @@ model PlayerSeasonStat {
   competitionId String
   seasonYear    Int
   position      String?
-  appearances   Int     @default(0)
-  starts        Int     @default(0)
-  minutes       Int     @default(0)
-  goals         Int     @default(0)
-  assists       Int     @default(0)
+  appearances   Int      @default(0)
+  starts        Int      @default(0)
+  minutes       Int      @default(0)
+  goals         Int      @default(0)
+  assists       Int      @default(0)
   rating        Float?
-  shots         Int     @default(0)
-  shotsOnTarget Int     @default(0)
-  keyPasses     Int     @default(0)
-  passes        Int     @default(0)
+  shots         Int      @default(0)
+  shotsOnTarget Int      @default(0)
+  keyPasses     Int      @default(0)
+  passes        Int      @default(0)
   passAccuracy  Float?
-  tackles       Int     @default(0)
-  interceptions Int     @default(0)
-  duels         Int     @default(0)
-  duelsWon      Int     @default(0)
-  dribbles      Int     @default(0)
-  dribblesWon   Int     @default(0)
-  yellow        Int     @default(0)
-  red           Int     @default(0)
-  saves         Int     @default(0)
-  conceded      Int     @default(0)
+  tackles       Int      @default(0)
+  interceptions Int      @default(0)
+  duels         Int      @default(0)
+  duelsWon      Int      @default(0)
+  dribbles      Int      @default(0)
+  dribblesWon   Int      @default(0)
+  yellow        Int      @default(0)
+  red           Int      @default(0)
+  saves         Int      @default(0)
+  conceded      Int      @default(0)
   cleanSheets   Int?
   updatedAt     DateTime @updatedAt
 
@@ -273,30 +273,44 @@ model Standing {
   @@index([competitionId])
 }
 
-/* ---------- Phase 4: accounts, follows, notifications, news ---------- */
+/**
+ * ---------- Phase 4: accounts, follows, notifications, news ----------
+ */
 
 /// Every app install gets a user. Anonymous users have no credentials until they sign up or sign in.
 model User {
-  id            String    @id @default(cuid())
-  email         String?   @unique
-  passwordHash  String?
-  appleSub      String?   @unique
-  googleSub     String?   @unique
-  displayName   String?
-  country       String?
-  lang          String    @default("en")
-  timeZone      String    @default("UTC")
-  prefs         Json?
+  id             String    @id @default(cuid())
+  email          String?   @unique
+  passwordHash   String?
+  appleSub       String?   @unique
+  googleSub      String?   @unique
+  displayName    String?
+  country        String?
+  lang           String    @default("en")
+  timeZone       String    @default("UTC")
+  prefs          Json?
   /// Secret for the calendar subscription URL; rotating it revokes old links.
-  calendarToken String    @unique @default(cuid())
-  onboardedAt   DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  calendarToken  String    @unique @default(cuid())
+  onboardedAt    DateTime?
+  /// Pro until this time (set from store receipts through RevenueCat).
+  proUntil       DateTime?
+  /// Chat posting is blocked until this time (moderation).
+  chatMutedUntil DateTime?
+  /// Secret for the public recap card link.
+  recapToken     String    @unique @default(cuid())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  sessions      Session[]
-  follows       Follow[]
-  devices       Device[]
-  notifications Notification[]
+  sessions       Session[]
+  follows        Follow[]
+  devices        Device[]
+  notifications  Notification[]
+  chatMessages   ChatMessage[]
+  predictions    Prediction[]
+  fanRatings     FanRating[]
+  fantasy        FantasyEntry[]
+  watched        Watched[]
+  liveActivities LiveActivityToken[]
 }
 
 /// Opaque bearer tokens; only a SHA-256 of the token is stored.
@@ -386,4 +400,133 @@ model ArticleTag {
 
   @@id([articleId, kind, entityId])
   @@index([kind, entityId])
+}
+
+/// AI or template match text, cached per fixture, kind, language and match state.
+model Insight {
+  id        String   @id @default(cuid())
+  fixtureId String
+  kind      String // preview | live | report
+  lang      String
+  /// Hash of the facts the text was written from; a new state means new text.
+  factsKey  String
+  text      String
+  source    String // ai | template
+  model     String?
+  createdAt DateTime @default(now())
+
+  @@unique([fixtureId, kind, lang, factsKey])
+  @@index([fixtureId, kind, lang, createdAt])
+}
+
+model ChatMessage {
+  id         String       @id @default(cuid())
+  fixtureId  String
+  userId     String
+  text       String
+  hidden     Boolean      @default(false)
+  reports    Int          @default(0)
+  createdAt  DateTime     @default(now())
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportedBy ChatReport[]
+
+  @@index([fixtureId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model ChatReport {
+  messageId String
+  userId    String
+  createdAt DateTime    @default(now())
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+/// A fan's 1-10 rating of a player in one match (after full time).
+model FanRating {
+  userId    String
+  fixtureId String
+  playerId  String
+  rating    Float
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, fixtureId, playerId])
+  @@index([fixtureId, playerId])
+}
+
+model Prediction {
+  userId    String
+  fixtureId String
+  home      Int
+  away      Int
+  /// Filled when the match ends.
+  points    Int?
+  exact     Boolean?
+  outcome   Boolean?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, fixtureId])
+  @@index([fixtureId])
+}
+
+model PredictionLeague {
+  id        String                   @id @default(cuid())
+  name      String
+  code      String                   @unique
+  ownerId   String
+  createdAt DateTime                 @default(now())
+  members   PredictionLeagueMember[]
+}
+
+model PredictionLeagueMember {
+  leagueId String
+  userId   String
+  joinedAt DateTime         @default(now())
+  league   PredictionLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, userId])
+  @@index([userId])
+}
+
+/// One user's five players for one ISO week.
+model FantasyEntry {
+  userId    String
+  gameweek  String
+  playerIds Json
+  captainId String
+  prices    Json
+  points    Int?
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gameweek])
+  @@index([gameweek])
+}
+
+/// A match the user followed live (opened while it was on).
+model Watched {
+  userId    String
+  fixtureId String
+  at        DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, fixtureId])
+}
+
+/// iOS Live Activity push tokens: "start" (push-to-start, per device) or "update" (one running activity).
+model LiveActivityToken {
+  token     String    @id
+  userId    String
+  kind      String
+  fixtureId String?
+  createdAt DateTime  @default(now())
+  endedAt   DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([fixtureId, kind])
+  @@index([userId, kind])
 }

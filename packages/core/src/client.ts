@@ -2,6 +2,7 @@ import type {
   AlertSwitches, AlertType, FollowKind, NewsArticle, NotificationPrefs, TransferItem,
   Competition, CompetitionFixtures, FeatureFlags, Fixture, FormEntry, InjuryRecord, LineupPlayer, MatchCenterExtras, MatchDetail, MatchPreview, MetricDef,
   MetricRow, Player, PlayerSeasonStats, Position, SearchHit, StandingRow, TableLine, Team,
+  ChatMessageView, Entitlements, Insight, LeaderboardRow, PersonalStats, Position as Pos, WinProb,
 } from './index';
 
 export type PlayerWithAge = Player & { age: number | null };
@@ -50,6 +51,26 @@ export interface Onboarding {
   localCountry: string | null; competitions: Competition[];
   teams: { team: Team; competitionId: string }[]; players: { player: PlayerWithAge; team: Team | null; rating: number | null }[];
 }
+
+/* ---------- Phase 5 response types ---------- */
+
+export interface WinProbSeriesPoint { m: number; h: number; d: number; a: number; sh: number; sa: number }
+export interface WinProbability { now: WinProb; prematch: WinProb; deserved: (WinProb & { verdict: 'home' | 'draw' | 'away' }) | null; series: WinProbSeriesPoint[] }
+export interface AskSource { kind: 'team' | 'player' | 'competition' | 'fixture'; id: string; name: string }
+export interface AskAnswer { answer: string | null; sources: AskSource[]; remaining: number | null; disabled?: boolean }
+export interface AskTurn { role: 'user' | 'assistant'; text: string }
+export interface ChatPage { open: boolean; messages: ChatMessageView[] }
+export interface FanRatings { open: boolean; finished: boolean; players: { playerId: string; name: string; teamId: string; position: Pos | null; algorithm: number | null; fans: number | null; votes: number; mine: number | null }[] }
+export interface MyPrediction { home: number; away: number; points: number | null; exact: boolean | null; outcome: boolean | null }
+export interface PredictionView { mine: MyPrediction | null; crowd: { count: number; home: number; draw: number; away: number } }
+export interface PredictableFixture { fixture: { id: string; kickoff: string; competition: string; home: { id: string; name: string; logoUrl: string | null }; away: { id: string; name: string; logoUrl: string | null } }; mine: MyPrediction | null }
+export interface PredictionLeague { id: string; name: string; code: string; members: number; owner: boolean }
+export interface Leaderboard { league: { id: string; name: string; code: string } | null; rows: LeaderboardRow[] }
+export interface FantasyPlayer { playerId: string; name: string; position: Pos | null; teamId: string; teamName: string; price: number; avgRating: number | null; apps: number }
+export interface FantasyEntryView { gameweek: string; editable: boolean; captainId: string; players: (FantasyPlayer & { points: number; captain: boolean })[]; points: number; cost: number }
+export interface FantasyState { budget: number; current: string; next: string; deadline: string; currentEntry: FantasyEntryView | null; nextEntry: FantasyEntryView | null }
+export interface FantasyBoard { gameweek: string; final: boolean; rows: { userId: string; name: string; points: number; rank: number }[] }
+export type MyStats = PersonalStats & { recapPath: string };
 
 /** Sends one API request and parses JSON (or returns null for 204). Each app supplies its own (base URL, auth, caching). */
 export type ApiRequest = <T>(path: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }) => Promise<T>;
@@ -114,6 +135,35 @@ export function createApi(get: ApiRequest) {
     news: (o: { scope?: 'all' | 'following'; kind?: 'news' | 'transfer'; lang?: string; team?: string; player?: string; competition?: string; before?: string; limit?: number } = {}) =>
       get<{ articles: NewsArticle[]; next: string | null }>(`/v1/news${qs(o)}`),
     article: (id: string) => get<NewsArticle>(`/v1/news/${enc(id)}`),
+    /* Phase 5 */
+    insight: (fixtureId: string, lang = 'en') => get<Insight>(`/v1/fixtures/${enc(fixtureId)}/insight${qs({ lang })}`),
+    winProbability: (fixtureId: string) => get<WinProbability>(`/v1/fixtures/${enc(fixtureId)}/win-probability`),
+    ask: (question: string, history: AskTurn[] = [], lang = 'en') => send<AskAnswer>('POST', '/v1/ask', { question, history, lang }),
+    chat: (fixtureId: string, before?: string) => get<ChatPage>(`/v1/fixtures/${enc(fixtureId)}/chat${qs({ before })}`),
+    postChat: (fixtureId: string, text: string) => send<ChatMessageView>('POST', `/v1/fixtures/${enc(fixtureId)}/chat`, { text }),
+    reportChat: (messageId: string) => send<{ ok: true }>('POST', `/v1/chat/${enc(messageId)}/report`),
+    fanRatings: (fixtureId: string) => get<FanRatings>(`/v1/fixtures/${enc(fixtureId)}/ratings`),
+    rate: (fixtureId: string, ratings: Record<string, number>) => send<FanRatings>('PUT', `/v1/fixtures/${enc(fixtureId)}/ratings`, { ratings }),
+    prediction: (fixtureId: string) => get<PredictionView>(`/v1/fixtures/${enc(fixtureId)}/prediction`),
+    predict: (fixtureId: string, home: number, away: number) => send<MyPrediction>('PUT', `/v1/fixtures/${enc(fixtureId)}/prediction`, { home, away }),
+    toPredict: () => get<PredictableFixture[]>('/v1/me/predictions/upcoming'),
+    myLeagues: () => get<PredictionLeague[]>('/v1/me/leagues'),
+    createLeague: (name: string) => send<{ id: string; name: string; code: string }>('POST', '/v1/leagues', { name }),
+    joinLeague: (code: string) => send<{ id: string; name: string; code: string }>('POST', '/v1/leagues/join', { code }),
+    leaveLeague: (id: string) => send<null>('DELETE', `/v1/leagues/${enc(id)}/membership`),
+    leaderboard: (league?: string) => get<Leaderboard>(`/v1/leaderboard${qs({ league })}`),
+    fantasyPlayers: () => get<FantasyPlayer[]>('/v1/fantasy/players'),
+    fantasy: () => get<FantasyState>('/v1/me/fantasy'),
+    saveFantasy: (playerIds: string[], captainId: string) => send<FantasyState>('PUT', '/v1/me/fantasy', { playerIds, captainId }),
+    fantasyBoard: (gameweek?: string) => get<FantasyBoard>(`/v1/fantasy/leaderboard${qs({ gameweek })}`),
+    watched: (fixtureId: string) => send<{ counted: boolean }>('POST', `/v1/me/watched/${enc(fixtureId)}`),
+    myStats: () => get<MyStats>('/v1/me/stats'),
+    entitlements: () => get<Entitlements>('/v1/me/entitlements'),
+    devPro: () => send<Entitlements>('POST', '/v1/me/dev/pro'),
+    registerLiveActivity: (token: string, kind: 'start' | 'update', fixtureId?: string) => send<{ ok: true }>('POST', '/v1/me/live-activities', { token, kind, fixtureId }),
+    endLiveActivity: (token: string) => send<{ ok: true }>('DELETE', `/v1/me/live-activities/${enc(token)}`),
+    pinLiveCard: (fixtureId: string, on: boolean) => send<{ pinned: boolean }>('PUT', `/v1/fixtures/${enc(fixtureId)}/live-card`, { on }),
+
     transfers: (o: { scope?: 'all' | 'following'; status?: 'rumour' | 'confirmed'; lang?: string; limit?: number } = {}) => get<{ items: TransferItem[] }>(`/v1/transfers${qs(o)}`),
   };
 }

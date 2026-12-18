@@ -18,11 +18,17 @@ import { LineupPitch } from '../../src/components/match/Pitch';
 import { StatBars } from '../../src/components/match/StatBars';
 import { TableSnapshot } from '../../src/components/match/TableSnapshot';
 import { Timeline } from '../../src/components/match/Timeline';
+import { InsightCard } from '../../src/components/match/Insight';
+import { WinProbCard } from '../../src/components/match/WinProb';
+import { ChatPanel } from '../../src/components/match/Chat';
+import { FanRatingsCard, PredictCard } from '../../src/components/match/Predict';
+import { useSession } from '../../src/session';
+import { useSpoilers } from '../../src/spoilers';
 import { toggleFollowTeam, useFollowedTeams } from '../../src/follows';
 import { useLiveFixtures } from '../../src/live';
 import { useTheme } from '../../src/theme';
 
-type Tab = 'facts' | 'lineups' | 'stats' | 'h2h' | 'table';
+type Tab = 'facts' | 'lineups' | 'stats' | 'h2h' | 'table' | 'chat' | 'fans';
 
 /** Joins this match's room; new events refresh lineups/stats (ratings, sub markers) at most every 15 s. */
 function useMatchRoom(id: string) {
@@ -50,6 +56,11 @@ export default function MatchScreen() {
   const followed = useFollowedTeams();
   useLiveFixtures();
   useMatchRoom(id);
+  const spoilers = useSpoilers();
+  const { user } = useSession();
+  const status = useQueryClient().getQueryData<{ fixture: { status: string } }>(qk.match(id))?.fixture.status;
+  // Counts towards "matches watched" when opened while the match is on.
+  useEffect(() => { if (user && !user.anonymous && status && isLive(status as never)) void api.watched(id).catch(() => {}); }, [id, user, status]);
 
   const q = useQuery({ queryKey: qk.match(id), queryFn: () => api.match(id), refetchInterval: (query) => (query.state.data && isLive(query.state.data.fixture.status) ? 30_000 : false) });
   const cfg = useQuery({ queryKey: qk.config, queryFn: api.config, staleTime: 3_600_000 });
@@ -66,9 +77,13 @@ export default function MatchScreen() {
   );
   const { fixture: f, events, lineups, stats, competition, venue, playerOfTheMatch } = q.data;
   const live = isLive(f.status);
+  const covered = spoilers.hidden(f);
+  const flags = cfg.data?.flags;
 
   const hasTable = competition.type === 'LEAGUE' || !!table.data?.rows.length;
-  const tabs: [Tab, string][] = [['facts', t('match.tabs.facts')], ['lineups', t('match.tabs.lineups')], ['stats', t('match.tabs.stats')], ['h2h', t('match.tabs.h2h')], ...(hasTable ? [['table', t('match.tabs.table')] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [['facts', t('match.tabs.facts')], ['lineups', t('match.tabs.lineups')], ['stats', t('match.tabs.stats')], ['h2h', t('match.tabs.h2h')], ...(hasTable ? [['table', t('match.tabs.table')] as [Tab, string]] : []),
+    ...(flags?.socialChat !== false ? [['chat', t('match.tabs.chat')] as [Tab, string]] : []),
+    ...(flags?.predictions !== false ? [['fans', isFinished(f.status) ? t('match.tabs.ratings') : t('match.tabs.predict')] as [Tab, string]] : [])];
 
   const teamCol = (team: Team) => {
     const on = followed.has(team.id);
@@ -89,14 +104,32 @@ export default function MatchScreen() {
   const goalsBy = (teamId: string) => events.filter((e) => (e.type === 'GOAL' || e.type === 'PENALTY_GOAL' || e.type === 'OWN_GOAL') && e.teamId === teamId)
     .map((e) => `${e.playerName?.split(' ').slice(-1)[0] ?? ''} ${e.minute}'${e.type === 'PENALTY_GOAL' ? ' (P)' : e.type === 'OWN_GOAL' ? ' (OG)' : ''}`);
 
+  const revealCard = (
+    <Pressable onPress={() => spoilers.reveal(f.id)} accessibilityRole="button"
+      style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 4 }}>
+      <Text style={{ fontSize: 26 }}>🙈</Text>
+      <Text style={{ color: colors.text, fontWeight: '800' }}>{t('spoiler.hidden')}</Text>
+      <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('spoiler.tap')}</Text>
+    </Pressable>
+  );
+
   let body: React.ReactNode;
   if (tab === 'facts') body = (
     <>
-      <PlayerOfTheMatch fixture={f} potm={playerOfTheMatch} />
-      <Timeline fixture={f} events={events} />
+      {covered ? revealCard : (
+        <>
+          {flags?.aiInsights !== false && <InsightCard fixture={f} />}
+          <PlayerOfTheMatch fixture={f} potm={playerOfTheMatch} />
+          {(live || isFinished(f.status) || f.status === 'SCHEDULED') && <WinProbCard fixture={f} xg={!!flags?.xg} />}
+          <Timeline fixture={f} events={events} />
+        </>
+      )}
       <MatchInfo fixture={f} competition={competition} venue={venue} />
     </>
   );
+  else if (covered && (tab === 'stats' || tab === 'fans' || tab === 'chat')) body = revealCard;
+  else if (tab === 'chat') body = <ChatPanel fixtureId={f.id} />;
+  else if (tab === 'fans') body = isFinished(f.status) ? <><FanRatingsCard fixture={f} /><PredictCard fixture={f} /></> : <PredictCard fixture={f} />;
   else if (tab === 'lineups') body = lineups.length ? <LineupPitch fixture={f} lineups={lineups} events={events} /> : <Empty text={t('match.noLineups')} />;
   else if (tab === 'stats') body = <StatBars fixture={f} stats={stats} xg={!!cfg.data?.flags.xg} />;
   else if (tab === 'h2h') body = <HeadToHead fixture={f} preview={preview.data} loading={preview.isPending} />;
@@ -110,6 +143,12 @@ export default function MatchScreen() {
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: live ? colors.live : colors.border }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             {teamCol(f.homeTeam)}
+            {covered ? (
+              <Pressable onPress={() => spoilers.reveal(f.id)} accessibilityRole="button" accessibilityLabel={t('spoiler.tap')} style={{ alignItems: 'center', minWidth: 110, paddingTop: 8, gap: 4 }}>
+                <Text style={{ color: colors.text, fontSize: 38, fontWeight: '900' }}>? - ?</Text>
+                <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.sm }}>{t('spoiler.tapShort')}</Text>
+              </Pressable>
+            ) : (
             <View style={{ alignItems: 'center', minWidth: 110, paddingTop: 8 }} accessible accessibilityLiveRegion="polite"
               accessibilityLabel={hasScore(f) ? `${f.homeTeam.name} ${f.score.home}, ${f.awayTeam.name} ${f.score.away}, ${matchClock(f)}` : `${t('match.kickoff')} ${matchClock(f)}`}>
               <Text style={{ color: colors.text, fontSize: 38, fontWeight: '900', letterSpacing: 1 }}>{hasScore(f) ? `${f.score.home} - ${f.score.away}` : matchClock(f)}</Text>
@@ -122,9 +161,10 @@ export default function MatchScreen() {
               {f.penaltyScore.home != null && isFinished(f.status) && <Text style={{ color: colors.textMuted, fontSize: font.xs }}>Pens {f.penaltyScore.home}-{f.penaltyScore.away}</Text>}
               {f.aggregateScore && <Text style={{ color: colors.textMuted, fontSize: font.xs }}>Agg {f.aggregateScore.home}-{f.aggregateScore.away}</Text>}
             </View>
+            )}
             {teamCol(f.awayTeam)}
           </View>
-          {hasScore(f) && (
+          {hasScore(f) && !covered && (
             <View style={{ flexDirection: 'row', marginTop: spacing.sm }}>
               {[f.homeTeam.id, f.awayTeam.id].map((tid, i) => (
                 <View key={tid} style={{ flex: 1, alignItems: i ? 'flex-end' : 'flex-start' }}>

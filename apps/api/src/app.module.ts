@@ -26,6 +26,19 @@ import { NewsController } from './news/news.controller';
 import { NewsService } from './news/news.service';
 import { NotifierService } from './notify/notifier.service';
 import { PushService } from './notify/push.service';
+import { AI_MESSAGES, createMessagesApi } from './insights/ai';
+import { InsightsController } from './insights/insights.controller';
+import { InsightsService } from './insights/insights.service';
+import { AskService } from './insights/ask.service';
+import { MatchFactsService } from './insights/match-facts.service';
+import { SocialController } from './social/social.controller';
+import { SocialService } from './social/social.service';
+import { PlayController } from './play/play.controller';
+import { FantasyService } from './play/fantasy.service';
+import { StatsService } from './play/stats.service';
+import { BillingController } from './billing/billing.controller';
+import { BillingService } from './billing/billing.service';
+import { LiveActivityService } from './liveactivity/live-activity.service';
 
 export function createProvider(cfg: AppConfig) {
   if (cfg.provider === 'api-football') {
@@ -36,7 +49,8 @@ export function createProvider(cfg: AppConfig) {
 }
 
 @Module({
-  controllers: [MetaController, FixturesController, CompetitionsController, TeamsController, PlayersController, SearchController, AuthController, MeController, PublicCalendarController, NewsController],
+  controllers: [MetaController, FixturesController, CompetitionsController, TeamsController, PlayersController, SearchController, AuthController, MeController, PublicCalendarController, NewsController,
+    InsightsController, SocialController, PlayController, BillingController],
   providers: [
     { provide: CONFIG, useFactory: () => loadConfig() },
     { provide: FOOTBALL_PROVIDER, inject: [CONFIG], useFactory: createProvider },
@@ -51,6 +65,8 @@ export function createProvider(cfg: AppConfig) {
     RedisLifecycle,
     { provide: ID_TOKEN_VERIFIER, inject: [CONFIG], useFactory: (c: AppConfig) => new IdTokenVerifier({ appleAudiences: c.auth.appleAudiences, googleAudiences: c.auth.googleAudiences }) },
     AuthService, AuthGuard, OptionalAuthGuard, MeService, NewsService, PushService, NotifierService,
+    { provide: AI_MESSAGES, inject: [CONFIG], useFactory: (c: AppConfig) => createMessagesApi(c.ai.enabled) },
+    MatchFactsService, InsightsService, AskService, SocialService, FantasyService, StatsService, BillingService, LiveActivityService,
   ],
 })
 export class AppModule {}

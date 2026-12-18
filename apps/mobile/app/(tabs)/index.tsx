@@ -11,6 +11,7 @@ import { FixtureRow } from '../../src/components/FixtureRow';
 import { LiveDot } from '../../src/components/LiveDot';
 import { FixtureListSkeleton } from '../../src/components/Skeleton';
 import { useLiveFixtures } from '../../src/live';
+import { AdBanner } from '../../src/components/AdBanner';
 import { useTheme } from '../../src/theme';
 import { useFollowedTeams } from '../../src/follows';
 
@@ -103,6 +104,7 @@ export default function MatchesScreen() {
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { void q.refetch(); }} tintColor={colors.primary} />}>
         {body}
       </ScrollView>
+      <AdBanner />
     </View>
   );
 }

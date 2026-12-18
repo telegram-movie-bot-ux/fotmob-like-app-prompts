@@ -18,6 +18,11 @@ export default function TabsLayout() {
       tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border },
       tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.textMuted,
       sceneStyle: { backgroundColor: colors.background },
+      headerLeft: () => (
+        <Pressable onPress={() => router.push('/profile')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('tabs.profile')} style={{ marginLeft: 16 }}>
+          <Ionicons name="person-circle-outline" size={26} color={colors.text} />
+        </Pressable>
+      ),
       headerRight: () => (
         <Pressable onPress={() => router.push('/search')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('search.placeholder')} style={{ marginRight: 16 }}>
           <Ionicons name="search" size={22} color={colors.text} />
@@ -27,8 +32,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t('tabs.matches'), headerTitle: 'Pitchside', tabBarIcon: icon('football-outline', 'football') }} />
       <Tabs.Screen name="leagues" options={{ title: t('tabs.leagues'), tabBarIcon: icon('trophy-outline', 'trophy') }} />
       <Tabs.Screen name="following" options={{ title: t('tabs.following'), tabBarIcon: icon('star-outline', 'star') }} />
+      <Tabs.Screen name="play" options={{ title: t('tabs.play'), tabBarIcon: icon('game-controller-outline', 'game-controller') }} />
       <Tabs.Screen name="news" options={{ title: t('tabs.news'), tabBarIcon: icon('newspaper-outline', 'newspaper') }} />
-      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
   );
 }

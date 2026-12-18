@@ -6,6 +6,7 @@ import { font, hasScore, isFinished, isLive, matchClock, spacing, type Fixture }
 import { useTheme } from '../theme';
 import { Crest } from './Crest';
 import { LiveDot } from './LiveDot';
+import { useSpoilers } from '../spoilers';
 
 export function FixtureRow({ f, scoredAt, timeZone }: { f: Fixture; scoredAt?: number; timeZone: string }) {
   const { colors } = useTheme();
@@ -14,16 +15,19 @@ export function FixtureRow({ f, scoredAt, timeZone }: { f: Fixture; scoredAt?: n
   const done = isFinished(f.status);
   const clock = matchClock(f, undefined, timeZone);
   const flash = useRef(new Animated.Value(0)).current;
+  const spoilers = useSpoilers();
+  const covered = spoilers.hidden(f);
 
   useEffect(() => {
-    if (!scoredAt) return;
+    if (!scoredAt || covered) return;
     flash.setValue(1);
     Animated.timing(flash, { toValue: 0, duration: 4500, useNativeDriver: false }).start();
-  }, [scoredAt, flash]);
+  }, [scoredAt, flash, covered]);
 
-  const homeWon = done && (f.score.home ?? 0) > (f.score.away ?? 0);
-  const awayWon = done && (f.score.away ?? 0) > (f.score.home ?? 0);
-  const label = hasScore(f)
+  const homeWon = !covered && done && (f.score.home ?? 0) > (f.score.away ?? 0);
+  const awayWon = !covered && done && (f.score.away ?? 0) > (f.score.home ?? 0);
+  const label = covered ? t('spoiler.rowLabel', { home: f.homeTeam.name, away: f.awayTeam.name, clock })
+    : hasScore(f)
     ? t('a11y.score', { home: f.homeTeam.name, hs: f.score.home, away: f.awayTeam.name, as: f.score.away, clock })
     : t('a11y.notStarted', { home: f.homeTeam.name, away: f.awayTeam.name, clock });
 
@@ -42,7 +46,7 @@ export function FixtureRow({ f, scoredAt, timeZone }: { f: Fixture; scoredAt?: n
             <View key={side} style={styles.teamLine}>
               <Crest uri={team.logoUrl} name={team.name} size={18} />
               <Text numberOfLines={1} style={{ flex: 1, color: lost ? colors.textMuted : colors.text, fontSize: font.md, fontWeight: won ? '700' : '500' }}>{team.name}</Text>
-              {hasScore(f) && (
+              {covered ? <Text style={{ color: colors.textMuted, fontSize: font.md, minWidth: 18, textAlign: 'right' }}>•</Text> : hasScore(f) && (
                 <Text style={{ color: live ? colors.live : lost ? colors.textMuted : colors.text, fontSize: font.md, fontWeight: '700', minWidth: 18, textAlign: 'right' }}>
                   {side === 'home' ? f.score.home : f.score.away}
                 </Text>

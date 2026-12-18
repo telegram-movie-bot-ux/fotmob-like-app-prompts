@@ -9,6 +9,9 @@ export interface FeatureFlags {
   aiInsights: boolean;
   socialChat: boolean;
   fantasy: boolean;
+  /** Ask Pitchside chat: needs an AI key on the server. */
+  ask: boolean;
+  predictions: boolean;
 }
 
 export const defaultFlags: FeatureFlags = {
@@ -18,4 +21,6 @@ export const defaultFlags: FeatureFlags = {
   aiInsights: false,
   socialChat: false,
   fantasy: false,
+  ask: false,
+  predictions: false,
 };

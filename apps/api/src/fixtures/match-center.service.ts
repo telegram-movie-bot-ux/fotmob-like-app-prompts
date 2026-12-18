@@ -1,11 +1,15 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { OnceCache } from '../common/once';
 import type Redis from 'ioredis';
-import { headToHead, teamForm, type Fixture, type MatchPreview } from '@pitchside/core';
+import { headToHead, playerOfTheMatch, teamForm, type Competition, type Fixture, type Lineup, type MatchCenterExtras, type MatchDetail, type MatchEvent, type MatchPreview, type TeamMatchStat, type Venue } from '@pitchside/core';
+import { toCompetition } from '../competitions/competitions.controller';
 import { PrismaService } from '../common/prisma.service';
 import { REDIS } from '../common/redis';
 import { IngestStore, toFixture } from '../ingest/store';
 import { FOOTBALL_PROVIDER, type FootballProvider } from '../providers/football-provider';
+
+/** Everything the Match Center shows for one fixture. */
+export type FullMatch = MatchDetail & MatchCenterExtras & { competition: Competition };
 
 const FORM_N = 5;
 const H2H_N = 10;
@@ -28,6 +32,30 @@ export class MatchCenterService {
   ) { this.cache = new OnceCache(redis, provider); }
 
   private once(key: string, fn: () => Promise<void>) { return this.cache.run(key, TTL, fn); }
+
+  /** Fixture, events, lineups, stats, venue and Player of the Match; fetches lineups/stats once if missing. */
+  async detail(id: string): Promise<FullMatch> {
+    const query = () => this.db.fixture.findUnique({
+      where: { id },
+      include: { homeTeam: true, awayTeam: true, competition: true, events: { orderBy: [{ minute: 'asc' }, { addedMinute: 'asc' }] }, lineups: true, stats: true },
+    });
+    let r = await query();
+    if (!r) throw new NotFoundException();
+    if (await this.ensureDetails(r.id, r.kickoff, r.lineups.length > 0, r.stats.length > 0, ['FINISHED', 'FINISHED_AET', 'FINISHED_PEN'].includes(r.status))) r = (await query())!;
+    const lineups = r.lineups.map((l): Lineup => ({ fixtureId: l.fixtureId, teamId: l.teamId, formation: l.formation, coach: l.coach, players: l.players as unknown as Lineup['players'] }));
+    const fixture = toFixture(r);
+    const v = r.venueId ? await this.db.venue.findUnique({ where: { id: r.venueId } }) : null;
+    const venue: Venue | null = v ? { id: v.id, name: v.name, city: v.city, capacity: v.capacity, imageUrl: v.imageUrl } : null;
+    return {
+      fixture,
+      competition: toCompetition(r.competition),
+      events: r.events as MatchEvent[],
+      lineups,
+      stats: r.stats.map((s): TeamMatchStat => ({ fixtureId: s.fixtureId, teamId: s.teamId, stats: s.stats as TeamMatchStat['stats'] })),
+      venue,
+      playerOfTheMatch: playerOfTheMatch(fixture, lineups),
+    };
+  }
 
   private async ensureTeamHistory(teamId: string) {
     await this.once(`hist:team:${teamId}`, async () => {

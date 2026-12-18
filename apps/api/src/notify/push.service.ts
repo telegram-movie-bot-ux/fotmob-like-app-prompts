@@ -34,5 +34,15 @@ export class PushService implements OnApplicationShutdown {
     return ok;
   }
 
+  /** Live Activity push (iOS). Logged only when push is in log mode or APNs isn't configured. */
+  async liveActivity(token: string, aps: Record<string, unknown>, urgent: boolean) {
+    const apns = this.senders.get('apns');
+    if (this.cfg.push.logOnly || !(apns instanceof ApnsSender)) {
+      this.log.log(`[LiveActivity] → ${token.slice(0, 10)}… ${String(aps.event)} ${JSON.stringify(aps['content-state'] ?? {})}`);
+      return 'ok' as const;
+    }
+    return apns.sendLiveActivity(token, aps, urgent);
+  }
+
   onApplicationShutdown() { for (const s of this.senders.values()) if (s instanceof ApnsSender) s.close(); }
 }

@@ -47,3 +47,14 @@ export type LiveMessage =
 /** Redis channel for non-live triggers (news) that may produce notifications. */
 export const ALERT_CHANNEL = 'pitchside:alerts';
 export type AlertSignal = { kind: 'news'; articleId: string };
+
+/* ---------- Match chat ---------- */
+
+/** Redis channel for chat; every API instance relays it to the `chat:<fixtureId>` room. */
+export const CHAT_CHANNEL = 'pitchside:chat';
+export const chatRoom = (fixtureId: string) => `chat:${fixtureId}`;
+
+export interface ChatMessageView { id: string; fixtureId: string; userId: string; name: string; text: string; createdAt: string; pro: boolean }
+export type ChatSignal =
+  | { kind: 'message'; message: ChatMessageView }
+  | { kind: 'hidden'; fixtureId: string; messageId: string };
