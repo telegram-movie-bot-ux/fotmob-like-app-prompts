@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04140D">
 <title>Pitchside</title>
+<meta name="claude:search" content="A football live-score app demo with fictional clubs whose matches play out live in the page. Browse fixtures, open a match centre with timeline, lineups on a pitch, stats and a win-probability chart, check league tables, predict scores and pick a fantasy team. Dark green and lime design, like a sports score app.">
 <style>
 :root{--bg:#04140D;--surface:#0A1F15;--surface2:#0F2A1D;--border:#16352A;--text:#EEF5F1;--muted:#8A9690;--accent:#C6FF3D;--accentText:#04140D;--red:#FF4D4F;--yellow:#FFD43B;--blue:#4DABF7;--tab:#061910}
 body.light{--bg:#F5F7F6;--surface:#FFFFFF;--surface2:#EEF3F0;--border:#D3D9D6;--text:#141A17;--muted:#6B7771;--accent:#146B45;--accentText:#FFFFFF;--tab:#FFFFFF}
@@ -573,7 +574,7 @@ document.addEventListener('click',e=>{
   if(d.open){S.mtab=d.gotab||'facts';return go({type:'match',id:d.open})}
   if(d.team&&!t.matches('button'))return go({type:'team',id:d.team});
   if(d.tab){S.tab=d.tab;S.route=null;render();return window.scrollTo(0,0)}
-  if('back' in d)return history.back();
+  if('back' in d){S.route=null;render();return window.scrollTo(0,0)}
   if('settings' in d)return go({type:'settings'});
   if(d.day!=null){S.day=+d.day;return render(true)}
   if(d.filter){S.filter=d.filter;return render(true)}
