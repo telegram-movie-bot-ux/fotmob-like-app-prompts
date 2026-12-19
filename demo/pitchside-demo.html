@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04140D">
+<title>Pitchside</title>
+<style>
+:root{--bg:#04140D;--surface:#0A1F15;--surface2:#0F2A1D;--border:#16352A;--text:#EEF5F1;--muted:#8A9690;--accent:#C6FF3D;--accentText:#04140D;--red:#FF4D4F;--yellow:#FFD43B;--blue:#4DABF7;--tab:#061910}
+body.light{--bg:#F5F7F6;--surface:#FFFFFF;--surface2:#EEF3F0;--border:#D3D9D6;--text:#141A17;--muted:#6B7771;--accent:#146B45;--accentText:#FFFFFF;--tab:#FFFFFF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+#app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:-.3px}
+header h1 b{color:var(--accent)}
+.iconbtn{width:34px;height:34px;border-radius:17px;background:var(--surface);border:1px solid var(--border);display:grid;place-items:center;font-size:16px}
+.back{font-size:22px;width:34px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--tab);border-top:1px solid var(--border);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .inner{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;padding:8px 0 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:20px}
+nav.tabs button.on{color:var(--accent)}
+.dates{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.dates::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--border);font-size:13px;color:var(--muted);white-space:nowrap}
+.chip.on{background:var(--accent);color:var(--accentText);border-color:var(--accent);font-weight:600}
+.filters{display:flex;gap:6px;padding:0 14px 8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:10px 14px;overflow:hidden}
+.card h3{margin:0;padding:11px 14px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.card .pad{padding:12px 14px}
+.row{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:10px}
+.row:last-child{border-bottom:0}
+.fx{cursor:pointer}
+.fx .time{width:44px;font-size:12px;color:var(--muted);text-align:center}
+.fx .time.live{color:var(--accent);font-weight:700}
+.fx .teams{flex:1;min-width:0}
+.fx .t{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.fx .t .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx .t .s{font-weight:700;min-width:16px;text-align:right}
+.fx .star{font-size:18px;color:var(--muted);width:26px}
+.fx .star.on{color:var(--accent)}
+.crest{width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;font-size:10px;font-weight:800;color:#fff;flex:none;margin-right:8px}
+.tn{display:flex;align-items:center;min-width:0}
+.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--accent) 35%,transparent)}100%{background:transparent}}
+.livepill{display:inline-block;background:var(--accent);color:var(--accentText);font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;letter-spacing:.5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.empty{color:var(--muted);text-align:center;padding:28px 16px}
+.hero{padding:16px 14px 10px;text-align:center}
+.hero .comp{font-size:12px;color:var(--muted);margin-bottom:10px}
+.hero .line{display:flex;align-items:center;justify-content:center;gap:10px}
+.hero .side{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.hero .side .crest{width:46px;height:46px;font-size:16px;border-radius:12px;margin:0}
+.hero .score{font-size:36px;font-weight:800;min-width:110px;letter-spacing:1px}
+.hero .clock{font-size:13px;color:var(--accent);font-weight:700;margin-top:4px}
+.hero .clock.ft{color:var(--muted)}
+.hero .scorers{display:flex;font-size:12px;color:var(--muted);margin-top:8px}
+.hero .scorers div{flex:1}
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 2px;scrollbar-width:none}
+.ev{display:flex;align-items:center;padding:8px 14px;gap:10px;font-size:14px}
+.ev .m{width:34px;color:var(--muted);font-size:12px;text-align:center}
+.ev.away{flex-direction:row-reverse;text-align:right}
+.ev .ic{width:22px;text-align:center}
+.ev .sub{font-size:12px;color:var(--muted)}
+.divider{text-align:center;font-size:12px;color:var(--muted);padding:6px;background:var(--surface2)}
+.stat{padding:9px 14px}
+.stat .lab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.stat .lab span:nth-child(2){color:var(--muted)}
+.bars{display:flex;gap:4px;height:7px}
+.bars div{border-radius:4px;background:var(--border)}
+.bars .h{background:var(--accent)}
+.bars .a{background:var(--blue)}
+.pitch{position:relative;margin:12px;border-radius:12px;background:linear-gradient(#0f5134 0 50%,#0e4a30 50%);aspect-ratio:.66;overflow:hidden;border:2px solid #1f6b48}
+.pitch:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.25)}
+.pitch:after{content:"";position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;border:2px solid rgba(255,255,255,.25);border-radius:50%;transform:translate(-50%,-50%)}
+.pl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:70px;z-index:1}
+.pl .shirt{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;border:2px solid rgba(255,255,255,.7);position:relative}
+.pl .nm{font-size:10px;color:#fff;margin-top:2px;text-shadow:0 1px 2px #000;white-space:nowrap;max-width:70px;overflow:hidden;text-overflow:ellipsis}
+.pl .rt{position:absolute;top:-6px;right:-14px;font-size:9px;font-weight:800;padding:1px 3px;border-radius:4px;color:#04140D}
+.pl .bdg{position:absolute;bottom:-4px;left:-8px;font-size:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{color:var(--muted);font-weight:500;text-align:center;padding:8px 4px;font-size:12px}
+.tbl td{padding:8px 4px;text-align:center;border-top:1px solid var(--border)}
+.tbl td.team{text-align:left}
+.tbl tr.hl td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tbl td.live{color:var(--accent)}
+.zone{display:inline-block;width:3px;height:16px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.btn{background:var(--accent);color:var(--accentText);border-radius:10px;padding:10px 14px;font-weight:700}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.4}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:34px;height:34px;border-radius:17px;background:var(--surface2);border:1px solid var(--border);font-size:18px}
+.stepper b{font-size:26px;min-width:24px;text-align:center}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.wp-legend{display:flex;gap:12px;font-size:12px;padding:0 14px 10px;flex-wrap:wrap}
+.wp-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.chatbox{max-height:300px;overflow-y:auto;padding:6px 0}
+.msg{padding:6px 14px;font-size:14px}
+.msg b{font-size:12px;color:var(--accent);margin-right:6px}
+.inputrow{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border)}
+input[type=text]{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;min-width:0}
+.cover{cursor:pointer;color:var(--muted)}
+.toggle{width:46px;height:28px;border-radius:14px;background:var(--border);position:relative;flex:none;transition:.2s}
+.toggle:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:.2s}
+.toggle.on{background:var(--accent)}
+.toggle.on:after{left:21px}
+.pick{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border)}
+.pick .pos{font-size:11px;font-weight:800;width:28px;color:var(--muted)}
+.pick .nm{flex:1}
+.pick .price{font-size:13px;color:var(--muted);width:46px;text-align:right}
+.addbtn{width:30px;height:30px;border-radius:15px;background:var(--surface2);border:1px solid var(--border);font-weight:700}
+.addbtn.on{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+.insight{padding:12px 14px;font-size:14px;line-height:1.5}
+.insight .tag{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+.notice{margin:10px 14px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px dashed var(--border);font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--accent);color:var(--accentText);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:opacity .3s}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs"><div class="inner" id="tabs"></div></nav>
+<div id="toast" class="toast" style="opacity:0"></div>
+<script>
+'use strict';
+/* Pitchside demo: one self-contained page. All clubs, players and matches are fictional
+   and generated by a built-in simulator; live matches play out in your browser. */
+
+// ---------- seeded random ----------
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const R=rng(20261219);
+const pick=(a,r=R)=>a[Math.floor(r()*a.length)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+// ---------- fictional world ----------
+const COMPS=[
+ {id:'pl',name:'Premier Coast League',country:'Coastland',teams:[['Harbor City','HC','#1F6FEB',82],['Northgate United','NU','#D1242F',80],['Riverside Athletic','RA','#8250DF',76],['Kingsport Rovers','KR','#0E8A16',74],['Ashford Town','AT','#BF8700',71],['Westbrook Wanderers','WW','#1B7C83',69],['Eastvale','EV','#CF222E',67],['Millhaven FC','MF','#6E7781',64]]},
+ {id:'ll',name:'Liga Solar',country:'Solaria',teams:[['Atlético Marisol','AM','#C93C37',81],['Real Costa Brava','RC','#5A32A3',79],['Deportivo Lumbre','DL','#2DA44E',75],['Unión Sierra','US','#0969DA',73],['CF Puerto Alto','PA','#E16F24',70],['Racing Olivar','RO','#4B9E55',68],['Club Arena Dorada','AD','#BF8700',66],['Sporting Vega','SV','#57606A',63]]},
+ {id:'cc',name:'Continental Champions Cup',country:'Continental',teams:[]}
+];
+const FIRST=['Leo','Mateo','Jonas','Rafael','Theo','Lucas','Nico','Elias','Hugo','Marco','Adrian','Felix','Ivan','Oscar','Samir','Tomas','Kai','Dario','Emil','Pablo','Bruno','Andre','Yusuf','Milan','Joel','Arto','Ruben','Sven','Diego','Omar'];
+const LAST=['Varga','Holm','Okafor','Lindqvist','Moreau','Castell','Brandt','Silva','Novak','Ferreira','Kovac','Duarte','Nilsen','Rossi','Mendes','Albers','Petrov','Sato','Romero','Keller','Bakar','Lund','Ortega','Fischer','Conte','Haddad','Mertens','Ibarra','Quist','Aalto'];
+const TEAMS={};
+for(const c of COMPS)for(const [name,abbr,color,str] of c.teams){
+  const id=abbr.toLowerCase()+c.id;
+  const pr=rng(id.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7));
+  const used=new Set();
+  const mk=(pos,n)=>Array.from({length:n},()=>{let nm;do{nm=pick(FIRST,pr)+' '+pick(LAST,pr)}while(used.has(nm));used.add(nm);return{id:id+'-'+used.size,name:nm,pos,team:id,shirt:0,skill:clamp(str/100+(pr()-.5)*.25,.4,1)}});
+  const squad=[...mk('GK',2),...mk('DF',6),...mk('MF',6),...mk('FW',4)];
+  squad.forEach((p,i)=>p.shirt=[1,12,2,3,4,5,15,22,6,8,10,14,16,18,9,7,11,19][i]);
+  TEAMS[id]={id,name,abbr,color,str,comp:c.id,squad};
+  c.teams=c.teams; (c.ids||(c.ids=[])).push(id);
+}
+const team=id=>TEAMS[id];
+const XI=t=>{const s=team(t).squad;return[s[0],s[2],s[3],s[4],s[5],s[8],s[9],s[10],s[14],s[15],s[16]]};
+const BENCH=t=>{const s=team(t).squad;return[s[1],s[6],s[11],s[12],s[17]]};
+
+// ---------- state ----------
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('ps.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('ps.'+k,JSON.stringify(v))}catch{}}};
+const S={tab:'matches',route:null,day:0,filter:'all',mtab:'facts',follows:new Set(store.get('follows',[])),spoiler:store.get('spoiler',false),revealed:new Set(),light:store.get('light',false),preds:store.get('preds',{}),fantasy:store.get('fantasy',{picks:[],cap:null}),chat:{},fan:store.get('fan',{}),leagueTab:'pl',lview:'all',flash:new Set()};
+
+// ---------- match engine ----------
+const DAY=86400000;
+const today=new Date();today.setHours(0,0,0,0);
+const MATCHES=[];
+function pairings(ids,round){const n=ids.length,a=ids.slice(),out=[];const fixed=a[0],rest=a.slice(1);for(let i=0;i<round%(n-1);i++)rest.push(rest.shift());const arr=[fixed,...rest];for(let i=0;i<n/2;i++)out.push(round%2?[arr[n-1-i],arr[i]]:[arr[i],arr[n-1-i]]);return out}
+function newMatch(id,comp,home,away,kick,round){return{id,comp,home,away,kick,round,status:'NS',minute:0,score:[0,0],events:[],stats:{poss:[50,50],shots:[0,0],sot:[0,0],xg:[0,0],corners:[0,0],fouls:[0,0],yellow:[0,0],red:[0,0],passes:[0,0],saves:[0,0]},wp:[],ratings:{},subs:{},sent:new Set(),scorers:[[],[]],tick:0}}
+let mid=0;
+const now=Date.now();
+const realMin=new Date().getMinutes();
+for(const c of COMPS.slice(0,2)){
+  for(let d=-12;d<=2;d++){
+    const round=d+13;
+    pairings(c.ids,round).forEach(([h,a],i)=>{
+      // today: one finished, two live, one upcoming per league
+      let kick;
+      if(d===0){kick=now+[-150*60000,-(38+i*15)*60000,-(70+i*3)*60000,95*60000][i]}
+      else kick=today.getTime()+d*DAY+(13+i*2)*3600000+(c.id==='ll'?1800000:0);
+      MATCHES.push(newMatch('m'+(++mid),c.id,h,a,kick,round));
+    });
+  }
+}
+// cup tie tomorrow evening
+MATCHES.push(newMatch('m'+(++mid),'cc','hcpl','amll',today.getTime()+DAY+20.75*3600000,1));
+COMPS[2].ids=['hcpl','amll'];
+
+function strength(m,side){return team(side?m.away:m.home).str+(side?0:3)}
+function homeRed(m,side){return m.stats.red[side]}
+function chooseScorer(m,side,r){
+  const xi=lineupNow(m,side).filter(p=>!m.sent.has(p.id));
+  const w=xi.map(p=>({p,w:p.pos==='FW'?5:p.pos==='MF'?2.5:p.pos==='DF'?.8:.02}));
+  let t=w.reduce((a,b)=>a+b.w,0)*r();for(const x of w){if((t-=x.w)<=0)return x.p}return w[0].p}
+function lineupNow(m,side){const t=side?m.away:m.home;let xi=XI(t).slice();for(const s of (m.subs[t]||[]))xi=xi.map(p=>p.id===s.off.id?s.on:p);return xi}
+function rate(m,p,d){m.ratings[p.id]=clamp((m.ratings[p.id]??(6.2+p.skill*0.9))+d,3,10)}
+function stepMinute(m,r,quiet){
+  m.minute++;
+  const mn=m.minute;
+  if(mn===46&&m.status==='1H'){m.status='HT';m.minute=45;return}
+  for(const side of [0,1]){
+    const t=side?m.away:m.home;
+    const me=strength(m,side)-homeRed(m,side)*8, them=strength(m,1-side)-homeRed(m,1-side)*8;
+    const att=0.0135*Math.pow(me/them,2.2);
+    m.stats.passes[side]+=Math.round(4+me/20*r());
+    if(r()<att*4.2){ // a shot
+      m.stats.shots[side]++;const xg=0.04+r()*0.3;m.stats.xg[side]=+(m.stats.xg[side]+xg).toFixed(2);
+      if(r()<0.42){m.stats.sot[side]++;
+        if(r()<xg*2.0){ // goal
+          const sc=chooseScorer(m,side,r);let as=null;
+          if(r()<0.72){const o=lineupNow(m,side).filter(p=>p.id!==sc.id&&p.pos!=='GK'&&!m.sent.has(p.id));as=pick(o,r)}
+          m.score[side]++;m.scorers[side].push(sc.name.split(' ')[1]+' '+mn+"'");
+          const pen=r()<0.1;
+          m.events.push({min:mn,side,type:'goal',player:sc,assist:pen?null:as,pen,score:m.score.slice()});
+          rate(m,sc,1.1);if(as&&!pen)rate(m,as,0.6);
+          lineupNow(m,1-side).forEach(p=>rate(m,p,p.pos==='GK'||p.pos==='DF'?-0.25:-0.08));
+          if(!quiet)onGoal(m,side,sc);
+        }else{m.stats.saves[1-side]++;rate(m,lineupNow(m,1-side)[0],0.12)}
+      }
+    }
+    if(r()<0.012){m.stats.corners[side]++}
+    if(r()<0.045){m.stats.fouls[side]++;
+      if(r()<0.22){const p=pick(lineupNow(m,side).filter(x=>x.pos!=='GK'&&!m.sent.has(x.id)),r);
+        const second=m.events.some(e=>e.type==='yellow'&&e.player.id===p.id);
+        if(second||r()<0.04){m.stats.red[side]++;m.sent.add(p.id);m.events.push({min:mn,side,type:'red',player:p});rate(m,p,-1.2)}
+        else{m.stats.yellow[side]++;m.events.push({min:mn,side,type:'yellow',player:p});rate(m,p,-0.25)}}}
+    if(mn>=58&&(m.subs[t]||[]).length<3&&r()<0.06){
+      const out=lineupNow(m,side).filter(p=>p.pos!=='GK'&&!m.sent.has(p.id)&&!(m.subs[t]||[]).some(s=>s.on.id===p.id));
+      const bench=BENCH(t).filter(p=>p.pos!=='GK'&&!(m.subs[t]||[]).some(s=>s.on.id===p.id));
+      if(out.length&&bench.length){const off=pick(out,r),on=bench.find(b=>b.pos===off.pos)||bench[0];(m.subs[t]=m.subs[t]||[]).push({min:mn,off,on});m.events.push({min:mn,side,type:'sub',player:on,off})}}
+    if(r()<0.004&&m.events.length){m.events.push({min:mn,side,type:'var',text:pick(['Goal check: no foul','Penalty check: no penalty','Offside check complete'],r)})}
+  }
+  const ph=strength(m,0),pa=strength(m,1);
+  const p=clamp(50+(ph-pa)*0.6+(m.stats.red[1]-m.stats.red[0])*6+(r()-.5)*6,30,70);
+  m.stats.poss=[Math.round(p),100-Math.round(p)];
+  m.wp.push({min:mn,...winProb(m)});
+  if(mn===90&&m.status==='2H'){m.status='FT'}
+}
+function poissonP(l,k){let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p}
+function winProb(m){
+  const left=Math.max(0,90-m.minute)/90;
+  const lh=1.45*Math.pow(strength(m,0)/strength(m,1),1.6)*left*(1-m.stats.red[0]*.25)*(1+m.stats.red[1]*.2);
+  const la=1.15*Math.pow(strength(m,1)/strength(m,0),1.6)*left*(1-m.stats.red[1]*.25)*(1+m.stats.red[0]*.2);
+  let h=0,d=0,a=0;const diff=m.score[0]-m.score[1];
+  for(let i=0;i<9;i++)for(let j=0;j<9;j++){const p=poissonP(lh,i)*poissonP(la,j);const g=diff+i-j;if(g>0)h+=p;else if(g<0)a+=p;else d+=p}
+  const t=h+d+a;return{h:h/t,d:d/t,a:a/t}
+}
+function simulateTo(m,minuteTarget,quiet){
+  const r=rng(parseInt(m.id.slice(1))*7919+13);
+  m._r=r;
+  if(m.status==='NS'){m.status='1H';m.wp.push({min:0,...winProb(m)})}
+  while(m.status!=='FT'&&(m.minute<minuteTarget)){
+    if(m.status==='HT'){m.status='2H';m.minute=45}
+    stepMinute(m,r,quiet)
+  }
+  if(m.status!=='FT')lineupNow(m,0).concat(lineupNow(m,1)).forEach(p=>{if(m.ratings[p.id]==null)rate(m,p,0)});
+  if(m.status==='FT')XI(m.home).concat(XI(m.away),...Object.values(m.subs).flat().map(s=>s.on)).forEach(p=>{if(m.ratings[p.id]==null)rate(m,p,0)});
+}
+// bring every match up to "now"
+for(const m of MATCHES){
+  const elapsed=(now-m.kick)/60000;
+  if(elapsed<0)continue;
+  const playMin=elapsed>105?90:elapsed>47&&elapsed<62?45:elapsed>=62?Math.min(90,elapsed-15):Math.min(45,elapsed);
+  if(elapsed>=110)simulateTo(m,999,true);
+  else{simulateTo(m,Math.floor(playMin),true);if(elapsed>47&&elapsed<62){m.status='HT';m.minute=45}}
+}
+// live loop: one match minute every 3 seconds
+const LIVE=s=>s==='1H'||s==='2H'||s==='HT';
+setInterval(()=>{
+  let changed=false;
+  for(const m of MATCHES){
+    if(m.status==='NS'&&m.kick<=Date.now()){simulateTo(m,0,false);changed=true;continue}
+    if(!LIVE(m.status))continue;
+    if(m.status==='HT'){m.tick=(m.tick||0)+1;if(m.tick>=5){m.status='2H';m.minute=45;m.tick=0;changed=true}continue}
+    stepMinute(m,m._r,false);
+    if(m.status==='FT')finishMatch(m);
+    changed=true;
+  }
+  if(changed)render(true);
+},3000);
+function finishMatch(m){
+  XI(m.home).concat(XI(m.away)).forEach(p=>{if(m.ratings[p.id]==null)rate(m,p,0)});
+  if(S.follows.has(m.home)||S.follows.has(m.away))toast(`Full time: ${team(m.home).name} ${m.score[0]}-${m.score[1]} ${team(m.away).name}`);
+}
+function onGoal(m,side,sc){
+  S.flash.add(m.id);setTimeout(()=>S.flash.delete(m.id),1700);
+  if(S.follows.has(m.home)||S.follows.has(m.away)||S.route?.id===m.id){
+    toast(S.spoiler&&!S.revealed.has(m.id)?`⚽ Goal in ${team(m.home).abbr} v ${team(m.away).abbr}`:`⚽ GOAL! ${sc.name} (${team(side?m.away:m.home).abbr}) ${m.score[0]}-${m.score[1]}`)
+  }
+}
+
+// ---------- helpers ----------
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const crest=(id,size)=>{const t=team(id);return`<span class="crest" style="background:${t.color}${size?`;width:${size}px;height:${size}px`:''}">${t.abbr}</span>`};
+const hidden=m=>S.spoiler&&!S.revealed.has(m.id)&&m.status!=='NS';
+const clockText=m=>m.status==='NS'?new Date(m.kick).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):m.status==='HT'?'HT':m.status==='FT'?'FT':(m.minute>90?"90+":m.minute)+"'";
+const compName=id=>COMPS.find(c=>c.id===id).name;
+const dayOf=t=>Math.round((new Date(t).setHours(0,0,0,0)-today.getTime())/DAY);
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>el.style.opacity=0,2600)}
+const ratingColor=r=>r>=8?'#1FCB6B':r>=7?'#C6FF3D':r>=6.5?'#FFD43B':r>=6?'#FFA94D':'#FF6B6B';
+
+// ---------- views ----------
+function viewMatches(){
+  const days=[];for(let d=-3;d<=2;d++)days.push(d);
+  const label=d=>d===0?'Today':d===-1?'Yesterday':d===1?'Tomorrow':new Date(today.getTime()+d*DAY).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});
+  let list=MATCHES.filter(m=>dayOf(m.kick)===S.day);
+  if(S.filter==='live')list=list.filter(m=>LIVE(m.status));
+  if(S.filter==='following')list=list.filter(m=>S.follows.has(m.home)||S.follows.has(m.away));
+  const live=MATCHES.filter(m=>LIVE(m.status));
+  let h=`<div class="dates">${days.map(d=>`<button class="chip ${S.day===d?'on':''}" data-day="${d}">${label(d)}</button>`).join('')}</div>
+  <div class="filters">${[['all','All'],['live',`<span class="dot"></span> Live (${live.length})`],['following','★ Following']].map(([k,l])=>`<button class="chip ${S.filter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}</div>`;
+  if(S.day===0&&S.filter==='all'&&live.length){
+    h+=`<div class="card"><h3><span class="livepill">LIVE</span> Live now</h3>${live.map(fxRow).join('')}</div>`;
+  }
+  const byComp={};for(const m of list)(byComp[m.comp]=byComp[m.comp]||[]).push(m);
+  const order=['cc','pl','ll'].filter(c=>byComp[c]);
+  if(!order.length)h+=`<div class="empty">${S.filter==='following'?'No matches for teams you follow on this day.<br><br>Tap ☆ next to a match to follow a team.':'No matches.'}</div>`;
+  for(const c of order)h+=`<div class="card"><h3>${compName(c)}</h3>${byComp[c].sort((a,b)=>a.kick-b.kick).map(fxRow).join('')}</div>`;
+  return h;
+}
+function fxRow(m){
+  const hid=hidden(m),live=LIVE(m.status);
+  const fol=S.follows.has(m.home)||S.follows.has(m.away);
+  const sc=i=>m.status==='NS'?'':hid?'•':m.score[i];
+  return`<div class="row fx ${S.flash.has(m.id)?'flash':''}" data-open="${m.id}">
+   <div class="time ${live?'live':''}">${clockText(m)}</div>
+   <div class="teams">
+    <div class="t"><span class="tn">${crest(m.home)}<span class="n">${esc(team(m.home).name)}</span></span><span class="s">${sc(0)}</span></div>
+    <div class="t"><span class="tn">${crest(m.away)}<span class="n">${esc(team(m.away).name)}</span></span><span class="s">${sc(1)}</span></div>
+   </div>
+   <button class="star ${fol?'on':''}" data-followmatch="${m.id}" aria-label="Follow">${fol?'★':'☆'}</button></div>`;
+}
+function viewMatch(m){
+  const hid=hidden(m);
+  const H=team(m.home),A=team(m.away);
+  let h=`<div class="hero"><div class="comp">${compName(m.comp)}${m.comp!=='cc'?' · Round '+m.round:''}</div>
+   <div class="line">
+    <div class="side">${crest(m.home)}<span>${esc(H.name)}</span></div>
+    <div><div class="score ${hid?'cover':''}" ${hid?'data-reveal="'+m.id+'"':''}>${m.status==='NS'?'vs':hid?'? - ?':m.score.join(' - ')}</div>
+    <div class="clock ${m.status==='FT'||m.status==='NS'?'ft':''}">${m.status==='NS'?new Date(m.kick).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):m.status==='FT'?'Full time':m.status==='HT'?'Half time':'<span class="dot"></span> '+clockText(m)}</div>
+    ${hid?'<div class="small muted" style="margin-top:4px">Tap to show the score</div>':''}</div>
+    <div class="side">${crest(m.away)}<span>${esc(A.name)}</span></div>
+   </div>
+   ${!hid&&m.status!=='NS'?`<div class="scorers"><div>${m.scorers[0].join('<br>')}</div><div style="width:110px"></div><div>${m.scorers[1].join('<br>')}</div></div>`:''}
+  </div>`;
+  const tabs=[['facts','Facts'],['lineups','Lineups'],['stats','Stats'],['winprob','Win %'],['table','Table'],['chat','Chat'],[m.status==='FT'?'ratings':'predict',m.status==='FT'?'Fan ratings':'Predict']];
+  if(m.comp==='cc')tabs.splice(4,1);
+  if(!tabs.some(t=>t[0]===S.mtab))S.mtab='facts';
+  h+=`<div class="mtabs">${tabs.map(([k,l])=>`<button class="chip ${S.mtab===k?'on':''}" data-mtab="${k}">${l}</button>`).join('')}</div>`;
+  if(hid&&['facts','stats','winprob','lineups'].includes(S.mtab))return h+`<div class="card"><div class="empty">Spoiler-free mode is on.<br><br><button class="btn" data-reveal="${m.id}">Show score and events</button></div></div>`;
+  h+=({facts:tabFacts,lineups:tabLineups,stats:tabStats,winprob:tabWinProb,table:tabTable,chat:tabChat,predict:tabPredict,ratings:tabRatings})[S.mtab](m);
+  return h;
+}
+function insightText(m){
+  const H=team(m.home),A=team(m.away);
+  if(m.status==='NS'){const w=winProb(m);const fav=w.h>w.a?H:A;
+    return['Preview',`${H.name} host ${A.name}. Our model makes ${fav.name} favourites (${Math.round(Math.max(w.h,w.a)*100)}%), with a draw at ${Math.round(w.d*100)}%. ${H.name}'s attack is rated ${H.str}, ${A.name}'s ${A.str}.`]}
+  const g=m.events.filter(e=>e.type==='goal');const last=g[g.length-1];
+  const xg=m.stats.xg;
+  const lead=m.score[0]===m.score[1]?'level':m.score[0]>m.score[1]?`${H.name} lead`:`${A.name} lead`;
+  const deserved=Math.abs(xg[0]-xg[1])<0.3?'a draw':xg[0]>xg[1]?H.name:A.name;
+  if(m.status==='FT')return['Match report',`${m.score[0]===m.score[1]?'Honours even':(m.score[0]>m.score[1]?H.name:A.name)+' win'} ${m.score.join('-')}. ${last?`${last.player.name} scored the last goal on ${last.min}'.`:'Neither side found the net.'} Shots ${m.stats.shots.join('-')}, xG ${xg[0].toFixed(1)}-${xg[1].toFixed(1)}, which points to ${deserved} as the deserved result.`];
+  return['Live summary',`${m.score[0]===m.score[1]?'It is level':lead} at ${m.score.join('-')} after ${m.minute} minutes. ${last?`Latest goal: ${last.player.name} (${last.min}').`:''} ${H.abbr} have ${m.stats.poss[0]}% of the ball and ${m.stats.shots[0]} shots to ${m.stats.shots[1]}.${m.stats.red[0]+m.stats.red[1]?' A red card has changed the game.':''}`];
+}
+function tabFacts(m){
+  const [tag,txt]=insightText(m);
+  let h=`<div class="card"><div class="insight"><div class="tag">✨ ${tag}</div>${esc(txt)}</div></div>`;
+  if(m.status!=='NS'){
+    const potm=m.status==='FT'?Object.entries(m.ratings).sort((a,b)=>b[1]-a[1])[0]:null;
+    if(potm){const p=[...team(m.home).squad,...team(m.away).squad].find(x=>x.id===potm[0]);
+      h+=`<div class="card"><h3>Player of the Match</h3><div class="row">${crest(p.team)}<div style="flex:1"><b>${esc(p.name)}</b><div class="small muted">${team(p.team).name}</div></div><span class="livepill" style="background:${ratingColor(potm[1])}">${potm[1].toFixed(1)}</span></div></div>`}
+    const ev=m.events.slice().sort((a,b)=>b.min-a.min);
+    h+=`<div class="card"><h3>Timeline</h3>${m.status==='FT'?'<div class="divider">Full time '+m.score.join(' - ')+'</div>':''}`;
+    let htShown=false;
+    for(const e of ev){
+      if(!htShown&&e.min<=45&&m.minute>45){h+=`<div class="divider">Half time</div>`;htShown=true}
+      const ic={goal:'⚽',yellow:'🟨',red:'🟥',sub:'🔄',var:'📺'}[e.type];
+      const main=e.type==='goal'?`<b>${esc(e.player.name)}</b>${e.pen?' (pen)':''} <span class="muted">${e.score.join(' - ')}</span>`:e.type==='sub'?`<span style="color:#1FCB6B">↑ ${esc(e.player.name)}</span>`:e.type==='var'?esc(e.text):esc(e.player.name);
+      const sub=e.type==='goal'&&e.assist?`Assist: ${esc(e.assist.name)}`:e.type==='sub'?`<span style="color:var(--red)">↓ ${esc(e.off.name)}</span>`:'';
+      h+=`<div class="ev ${e.side?'away':''}"><div class="m">${e.min}'</div><div class="ic">${ic}</div><div>${main}${sub?`<div class="sub">${sub}</div>`:''}</div></div>`;
+    }
+    if(!htShown&&m.minute>45)h+=`<div class="divider">Half time</div>`;
+    h+=`<div class="divider">Kick-off</div></div>`;
+  }
+  h+=`<div class="card"><h3>Match info</h3><div class="row"><span>📅</span><span>${new Date(m.kick).toLocaleString([],{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span></div><div class="row"><span>🏟️</span><span>${team(m.home).name} Stadium</span></div><div class="row"><span>🧑‍⚖️</span><span>Referee: ${pick(FIRST,rng(m.kick))} ${pick(LAST,rng(m.kick+1))}</span></div></div>`;
+  return h;
+}
+function tabLineups(m){
+  const pos433=[[50,93],[15,78],[38,81],[62,81],[85,78],[25,64],[50,67],[75,64],[20,54],[50,53],[80,54]];
+  const plot=(side)=>{const xi=lineupNow(m,side),t=team(side?m.away:m.home);
+    return xi.map((p,i)=>{let [x,y]=pos433[i];if(side)x=100-x;
+      // home in the bottom half, away mirrored in the top half
+      const half=57+(y-53)/40*38;
+      const yy=side?100-half:half;
+      const r=m.ratings[p.id];
+      const goals=m.events.filter(e=>e.type==='goal'&&e.player.id===p.id).length;
+      const card=m.events.find(e=>(e.type==='red')&&e.player.id===p.id)?'🟥':m.events.find(e=>e.type==='yellow'&&e.player.id===p.id)?'🟨':'';
+      const subOn=(m.subs[t.id]||[]).find(s=>s.on.id===p.id);
+      return`<div class="pl" style="left:${x}%;top:${yy}%"><div class="shirt" style="background:${t.color}">${p.shirt}${r!=null&&m.status!=='NS'?`<span class="rt" style="background:${ratingColor(r)}">${r.toFixed(1)}</span>`:''}${goals||card||subOn?`<span class="bdg">${'⚽'.repeat(goals)}${card}${subOn?'🔄':''}</span>`:''}</div><div class="nm">${esc(p.name.split(' ')[1])}</div></div>`}).join('')};
+  let h=`<div class="card"><h3>${crest(m.away)}${esc(team(m.away).name)} · 4-3-3</h3><div class="pitch">${plot(1)}${plot(0)}</div><h3 style="border-top:1px solid var(--border)">${crest(m.home)}${esc(team(m.home).name)} · 4-3-3</h3></div>`;
+  for(const side of [0,1]){const t=side?m.away:m.home;
+    h+=`<div class="card"><h3>${crest(t)}Bench</h3>${BENCH(t).map(p=>{const s=(m.subs[t]||[]).find(x=>x.on.id===p.id);return`<div class="row"><span class="muted small" style="width:24px">${p.shirt}</span><span style="flex:1">${esc(p.name)}</span><span class="small muted">${p.pos}</span>${s?`<span class="small" style="color:#1FCB6B">↑ ${s.min}'</span>`:''}</div>`}).join('')}</div>`}
+  return h;
+}
+function tabStats(m){
+  if(m.status==='NS')return`<div class="card"><div class="empty">Stats appear once the match starts.</div></div>`;
+  const rows=[['Possession','poss','%'],['Expected goals (xG)','xg'],['Shots','shots'],['Shots on target','sot'],['Corners','corners'],['Passes','passes'],['Saves','saves'],['Fouls','fouls'],['Yellow cards','yellow'],['Red cards','red']];
+  return`<div class="card"><h3>${crest(m.home)}<span style="flex:1">${team(m.home).abbr}</span>${team(m.away).abbr}${crest(m.away)}</h3>${rows.map(([l,k,u])=>{const [a,b]=m.stats[k];const t=(+a)+(+b)||1;const fa=k==='xg'?a.toFixed(2):a,fb=k==='xg'?b.toFixed(2):b;
+    return`<div class="stat"><div class="lab"><b style="${a>b?'color:var(--accent)':''}">${fa}${u||''}</b><span>${l}</span><b style="${b>a?'color:var(--blue)':''}">${fb}${u||''}</b></div><div class="bars"><div class="h" style="flex:${a/t||0.001}"></div><div class="a" style="flex:${b/t||0.001}"></div></div></div>`}).join('')}</div>`;
+}
+function tabWinProb(m){
+  const pts=m.wp.length?m.wp:[{min:0,...winProb(m)}];
+  const W=320,H=150;
+  const x=mn=>mn/90*W;
+  const area=(f)=>{let up=pts.map(p=>`${x(p.min).toFixed(1)},${(H-f(p)*H).toFixed(1)}`);return up};
+  const hLine=area(p=>p.h).join(' ');
+  const dLine=area(p=>p.h+p.d).join(' ');
+  const last=pts[pts.length-1],lx=x(last.min);
+  const goals=m.events.filter(e=>e.type==='goal');
+  const svg=`<svg viewBox="0 0 ${W} ${H+18}" width="100%" role="img" aria-label="Win probability chart">
+   <rect x="0" y="0" width="${lx}" height="${H}" fill="var(--blue)" opacity=".85"/>
+   <polygon points="0,${H} ${dLine} ${lx},${H}" fill="var(--muted)" opacity=".7"/>
+   <polygon points="0,${H} ${hLine} ${lx},${H}" fill="var(--accent)"/>
+   <line x1="${x(45)}" y1="0" x2="${x(45)}" y2="${H}" stroke="var(--bg)" stroke-dasharray="3 3"/>
+   ${goals.map(g=>`<text x="${x(g.min)}" y="${H+14}" font-size="11" text-anchor="middle">⚽</text>`).join('')}
+   <text x="${W-2}" y="${H+14}" font-size="10" text-anchor="end" fill="var(--muted)">90'</text><text x="2" y="${H+14}" font-size="10" fill="var(--muted)">0'</text>
+  </svg>`;
+  const w=winProb(m);
+  const xgNote=m.status!=='NS'?`<div class="pad small muted">Deserved result by xG (${m.stats.xg[0].toFixed(2)} – ${m.stats.xg[1].toFixed(2)}): <b style="color:var(--text)">${Math.abs(m.stats.xg[0]-m.stats.xg[1])<0.3?'Draw':(m.stats.xg[0]>m.stats.xg[1]?team(m.home).name:team(m.away).name)+' win'}</b></div>`:'';
+  return`<div class="card"><h3>Win probability</h3><div class="pad">${svg}</div>
+  <div class="wp-legend"><span><i style="background:var(--accent)"></i>${team(m.home).abbr} ${Math.round((m.status==='FT'?(m.score[0]>m.score[1]?1:0):w.h)*100)}%</span><span><i style="background:var(--muted)"></i>Draw ${Math.round((m.status==='FT'?(m.score[0]===m.score[1]?1:0):w.d)*100)}%</span><span><i style="background:var(--blue)"></i>${team(m.away).abbr} ${Math.round((m.status==='FT'?(m.score[0]<m.score[1]?1:0):w.a)*100)}%</span></div>${xgNote}</div>`;
+}
+function standings(comp,view='all',asItStands=true){
+  const rows={};for(const id of COMPS.find(c=>c.id===comp).ids)rows[id]={id,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:[],live:false};
+  for(const m of MATCHES.filter(x=>x.comp===comp).sort((a,b)=>a.kick-b.kick)){
+    if(!(m.status==='FT'||(asItStands&&LIVE(m.status))))continue;
+    for(const side of [0,1]){
+      if(view==='home'&&side===1||view==='away'&&side===0)continue;
+      const r=rows[side?m.away:m.home],gf=m.score[side],ga=m.score[1-side];
+      r.p++;r.gf+=gf;r.ga+=ga;if(gf>ga){r.w++;r.pts+=3;r.form.push('W')}else if(gf<ga){r.l++;r.form.push('L')}else{r.d++;r.pts++;r.form.push('D')}
+      if(LIVE(m.status))r.live=true;
+    }
+  }
+  return Object.values(rows).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+}
+function tableHtml(comp,hl=[],view='all'){
+  const rows=standings(comp,view);
+  return`<table class="tbl"><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>GD</th><th>Pts</th><th>Form</th></tr>${rows.map((r,i)=>`<tr class="${hl.includes(r.id)?'hl':''}" data-team="${r.id}"><td><span class="zone" style="background:${i<2?'var(--accent)':i>=rows.length-2?'var(--red)':'transparent'}"></span>${i+1}</td><td class="team"><span class="tn">${crest(r.id,18)}${esc(team(r.id).name)}${r.live?' <span class="dot" style="margin-left:5px"></span>':''}</span></td><td>${r.p}</td><td>${r.gf-r.ga>0?'+':''}${r.gf-r.ga}</td><td><b>${r.pts}</b></td><td class="small">${r.form.slice(-3).map(f=>`<span style="color:${f==='W'?'#1FCB6B':f==='L'?'var(--red)':'var(--muted)'}">${f}</span>`).join('')}</td></tr>`).join('')}</table>`;
+}
+function tabTable(m){return`<div class="card"><h3>${compName(m.comp)} · as it stands</h3>${tableHtml(m.comp,[m.home,m.away])}</div>`}
+const CHAT_NAMES=['GoalHanger','TikiTaka','BoxToBox','Nutmeg99','TopBins','Panenka','FalseNine','Libero'];
+const BAD=/\b(idiot|stupid|trash|hate)\b/gi;
+function chatSeed(m){if(S.chat[m.id])return S.chat[m.id];const r=rng(m.kick),lines=['What a game!','Ref has lost control 😤','That midfield is running the show','Need a goal here','Great atmosphere tonight','Sub needed now','That save though 🧤','Pressing is relentless'];
+  return S.chat[m.id]=Array.from({length:m.status==='NS'?2:6},()=>({u:pick(CHAT_NAMES,r),t:pick(lines,r)}))}
+function tabChat(m){const msgs=chatSeed(m);
+  return`<div class="card"><h3>Match chat <span class="small" style="margin-left:auto;text-transform:none;letter-spacing:0">Be kind · links removed</span></h3><div class="chatbox" id="chatbox">${msgs.map(x=>`<div class="msg"><b>${esc(x.u)}</b>${esc(x.t)}</div>`).join('')}</div>
+  <form class="inputrow" data-chat="${m.id}"><input type="text" maxlength="280" placeholder="Say something about the match" aria-label="Chat message"><button class="btn">Send</button></form></div>`}
+function tabPredict(m){
+  const p=S.preds[m.id]||{h:1,a:1,saved:false};
+  const open=m.status==='NS';
+  return`<div class="card"><h3>Predict the score</h3><div class="pad" style="display:flex;align-items:center;justify-content:space-around">
+   <div style="text-align:center">${crest(m.home)}<div class="stepper" style="margin-top:8px"><button data-pred="${m.id}:h:-1" ${open?'':'disabled'}>−</button><b>${p.h}</b><button data-pred="${m.id}:h:1" ${open?'':'disabled'}>+</button></div></div>
+   <div class="muted">–</div>
+   <div style="text-align:center">${crest(m.away)}<div class="stepper" style="margin-top:8px"><button data-pred="${m.id}:a:-1" ${open?'':'disabled'}>−</button><b>${p.a}</b><button data-pred="${m.id}:a:1" ${open?'':'disabled'}>+</button></div></div></div>
+   <div class="pad" style="padding-top:0">${open?`<button class="btn" style="width:100%" data-savepred="${m.id}">${p.saved?'Update prediction':'Save prediction'}</button>`:`<div class="muted small">Predictions closed at kick-off.${p.saved?` Your pick: ${p.h}-${p.a}.`:''}</div>`}
+   <div class="small muted" style="margin-top:8px">3 points for the exact score, 1 for the right result.</div></div></div>`;
+}
+function tabRatings(m){
+  const mine=S.fan[m.id]||{};
+  const ps=lineupNow(m,0).concat(lineupNow(m,1));
+  return`<div class="card"><h3>Fan ratings vs. our rating</h3>${ps.map(p=>{const alg=m.ratings[p.id]??6.5;const r=rng(p.id.length*97+m.kick%1000)();const crowd=clamp(alg+(r-.5)*1.2,3,10);const my=mine[p.id];
+    return`<div class="row">${crest(p.team,18)}<span style="flex:1">${esc(p.name)}</span><span class="small muted" title="Algorithm">🤖 ${alg.toFixed(1)}</span><span class="small muted" title="Fans">👥 ${crowd.toFixed(1)}</span>
+    <select data-fan="${m.id}:${p.id}" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px" aria-label="Your rating for ${esc(p.name)}"><option value="">You</option>${[10,9,8,7,6,5,4,3].map(v=>`<option ${my==v?'selected':''}>${v}</option>`).join('')}</select></div>`}).join('')}</div>`;
+}
+function viewLeagues(){
+  const c=COMPS.find(x=>x.id===S.leagueTab);
+  const leaders=()=>{const g={},a={};for(const m of MATCHES.filter(x=>x.comp===c.id))for(const e of m.events)if(e.type==='goal'){g[e.player.id]=(g[e.player.id]||0)+1;if(e.assist)a[e.assist.id]=(a[e.assist.id]||0)+1}
+    const all=Object.fromEntries(c.ids.flatMap(t=>team(t).squad).map(p=>[p.id,p]));
+    const top=(o)=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([id,n],i)=>`<div class="row"><span class="muted" style="width:16px">${i+1}</span>${crest(all[id].team,18)}<span style="flex:1">${esc(all[id].name)}</span><b>${n}</b></div>`).join('');
+    return`<div class="card"><h3>Top scorers</h3>${top(g)}</div><div class="card"><h3>Most assists</h3>${top(a)}</div>`};
+  return`<div class="dates">${COMPS.slice(0,2).map(x=>`<button class="chip ${S.leagueTab===x.id?'on':''}" data-league="${x.id}">${x.name}</button>`).join('')}</div>
+   <div class="filters">${[['all','All'],['home','Home'],['away','Away']].map(([k,l])=>`<button class="chip ${S.lview===k?'on':''}" data-lview="${k}">${l}</button>`).join('')}</div>
+   <div class="card"><h3>${c.name} · ${c.country}</h3>${tableHtml(c.id,[...S.follows],S.lview)}</div>${leaders()}`;
+}
+function viewTeam(id){
+  const t=team(id),fol=S.follows.has(id);
+  const ms=MATCHES.filter(m=>m.home===id||m.away===id).sort((a,b)=>a.kick-b.kick);
+  const next=ms.find(m=>m.status!=='FT');
+  const pos=standings(t.comp).findIndex(r=>r.id===id)+1;
+  return`<div class="hero"><div class="side" style="flex-direction:column">${crest(id,56)}<h2 style="margin:6px 0 2px">${esc(t.name)}</h2><div class="muted small">${compName(t.comp)} · ${pos}${['st','nd','rd'][pos-1]||'th'}</div></div>
+  <button class="btn ${fol?'ghost':''}" style="margin-top:10px" data-follow="${id}">${fol?'★ Following':'☆ Follow'}</button></div>
+  ${next?`<div class="card"><h3>Next match</h3>${fxRow(next)}</div>`:''}
+  <div class="card"><h3>Results</h3>${ms.filter(m=>m.status==='FT').slice(-5).reverse().map(fxRow).join('')}</div>
+  <div class="card"><h3>Squad</h3>${['GK','DF','MF','FW'].map(p=>`<div class="divider" style="text-align:left;padding-left:14px">${{GK:'Goalkeepers',DF:'Defenders',MF:'Midfielders',FW:'Forwards'}[p]}</div>${t.squad.filter(x=>x.pos===p).map(x=>`<div class="row"><span class="muted small" style="width:24px">${x.shirt}</span><span style="flex:1">${esc(x.name)}</span></div>`).join('')}`).join('')}</div>`;
+}
+function viewFollowing(){
+  const fol=[...S.follows];
+  if(!fol.length)return`<div class="empty" style="padding-top:60px">You're not following any teams yet.<br><br>Tap ☆ on a match, or pick some below.</div>${pickTeams()}`;
+  const ms=MATCHES.filter(m=>fol.includes(m.home)||fol.includes(m.away));
+  const live=ms.filter(m=>LIVE(m.status)),up=ms.filter(m=>m.status==='NS').sort((a,b)=>a.kick-b.kick).slice(0,5),rec=ms.filter(m=>m.status==='FT').sort((a,b)=>b.kick-a.kick).slice(0,5);
+  return`${live.length?`<div class="card"><h3><span class="livepill">LIVE</span> Now</h3>${live.map(fxRow).join('')}</div>`:''}
+   <div class="card"><h3>Your teams</h3>${fol.map(id=>`<div class="row" data-team="${id}" style="cursor:pointer">${crest(id)}<span style="flex:1">${esc(team(id).name)}</span><span class="muted">›</span></div>`).join('')}</div>
+   <div class="card"><h3>Upcoming</h3>${up.map(fxRow).join('')||'<div class="empty">Nothing scheduled.</div>'}</div>
+   <div class="card"><h3>Recent</h3>${rec.map(fxRow).join('')}</div>${pickTeams()}`;
+}
+function pickTeams(){return`<div class="card"><h3>Teams to follow</h3>${Object.values(TEAMS).filter(t=>!S.follows.has(t.id)).slice(0,8).map(t=>`<div class="row">${crest(t.id)}<span style="flex:1">${esc(t.name)}</span><button class="btn ghost" style="padding:6px 10px" data-follow="${t.id}">Follow</button></div>`).join('')}</div>`}
+function fantasyPool(){const pool=[];for(const t of Object.values(TEAMS))for(const p of XI(t.id)){const price=+(4+p.skill*8+(p.pos==='FW'?1.5:p.pos==='MF'?0.8:0)).toFixed(1);pool.push({...p,price})}return pool}
+const POOL=fantasyPool();
+function fantasyPoints(pid){let pts=0;for(const m of MATCHES.filter(x=>x.status==='FT'&&dayOf(x.kick)>=-2)){const pl=POOL.find(p=>p.id===pid);if(m.home!==pl.team&&m.away!==pl.team)continue;
+  for(const e of m.events){if(e.type==='goal'&&e.player.id===pid)pts+=pl.pos==='FW'?4:pl.pos==='MF'?5:6;if(e.type==='goal'&&e.assist?.id===pid)pts+=3;if(e.type==='yellow'&&e.player.id===pid)pts-=1;if(e.type==='red'&&e.player.id===pid)pts-=3}
+  const side=m.home===pl.team?0:1;if((pl.pos==='GK'||pl.pos==='DF')&&m.score[1-side]===0)pts+=4;const r=m.ratings[pid];if(r)pts+=Math.round((r-6)*2);pts+=2}return pts}
+function viewPlay(){
+  const preds=Object.entries(S.preds).filter(([,p])=>p.saved);
+  let pts=0,exact=0,res=0,settled=0;
+  for(const [id,p] of preds){const m=MATCHES.find(x=>x.id===id);if(m?.status!=='FT')continue;settled++;
+    if(p.h===m.score[0]&&p.a===m.score[1]){pts+=3;exact++}else if(Math.sign(p.h-p.a)===Math.sign(m.score[0]-m.score[1])){pts+=1;res++}}
+  const board=[['You',pts],['TikiTaka',pts+4],['GoalHanger',Math.max(0,pts+2)],['Panenka',Math.max(0,pts-1)],['FalseNine',Math.max(0,pts-3)]].sort((a,b)=>b[1]-a[1]);
+  const open=MATCHES.filter(m=>m.status==='NS').sort((a,b)=>a.kick-b.kick).slice(0,6);
+  const F=S.fantasy,picks=F.picks.map(id=>POOL.find(p=>p.id===id)).filter(Boolean);
+  const spent=picks.reduce((a,p)=>a+p.price,0);
+  const fpts=picks.reduce((a,p)=>a+fantasyPoints(p.id)*(F.cap===p.id?2:1),0);
+  const need=['GK','DF','MF','FW'].filter(pos=>!picks.some(p=>p.pos===pos));
+  const watched=store.get('watched',[]).length;
+  return`<div class="card"><h3>🎯 Predictions</h3><div class="pad" style="display:flex;gap:10px;text-align:center"><div style="flex:1"><b style="font-size:22px">${pts}</b><div class="small muted">points</div></div><div style="flex:1"><b style="font-size:22px">${exact}</b><div class="small muted">exact</div></div><div style="flex:1"><b style="font-size:22px">${settled?Math.round((exact+res)/settled*100):0}%</b><div class="small muted">accuracy</div></div></div>
+   ${open.map(m=>{const p=S.preds[m.id];return`<div class="row fx" data-open="${m.id}" data-gotab="predict"><div class="time">${clockText(m)}</div><div class="teams small">${esc(team(m.home).name)} v ${esc(team(m.away).name)}</div><span class="small ${p?.saved?'':'muted'}">${p?.saved?`${p.h}-${p.a} ✓`:'Predict ›'}</span></div>`}).join('')}</div>
+   <div class="card"><h3>🏆 Friends league</h3>${board.map(([n,p],i)=>`<div class="row"><span class="muted" style="width:16px">${i+1}</span><span style="flex:1;${n==='You'?'color:var(--accent);font-weight:700':''}">${n}</span><b>${p}</b></div>`).join('')}</div>
+   <div class="card"><h3>⚽ Fantasy 5 <span style="margin-left:auto;text-transform:none;letter-spacing:0">${fpts} pts · last 3 days</span></h3>
+    <div class="pad small muted">Pick 5 players: a goalkeeper, a defender, a midfielder, a forward and one more. Budget 40m. Tap ⓒ to choose your captain (double points). Points come from goals, assists, clean sheets and match ratings.</div>
+    ${picks.map(p=>`<div class="pick"><span class="pos">${p.pos}</span>${crest(p.team,18)}<span class="nm">${esc(p.name)}</span><span class="small">${fantasyPoints(p.id)*(F.cap===p.id?2:1)} pts</span><button class="addbtn ${F.cap===p.id?'on':''}" data-cap="${p.id}" aria-label="Captain">ⓒ</button><button class="addbtn" data-fpick="${p.id}" aria-label="Remove">×</button></div>`).join('')}
+    <div class="pad small"><b style="color:${spent>40?'var(--red)':'var(--text)'}">${spent.toFixed(1)}m</b> <span class="muted">of 40m · ${picks.length}/5 picked${need.length&&picks.length?` · still need ${need.join(', ')}`:''}</span></div>
+    ${picks.length<5?`<div class="divider">Add players</div>${POOL.filter(p=>!F.picks.includes(p.id)).sort((a,b)=>b.price-a.price).filter((p,i,a)=>a.filter((q,j)=>j<i&&q.pos===p.pos).length<6).sort((a,b)=>'GKDFMFFW'.indexOf(a.pos)-'GKDFMFFW'.indexOf(b.pos)||b.price-a.price).map(p=>`<div class="pick"><span class="pos">${p.pos}</span>${crest(p.team,18)}<span class="nm">${esc(p.name)}</span><span class="price">${p.price}m</span><button class="addbtn" data-fpick="${p.id}" aria-label="Add">+</button></div>`).join('')}`:''}
+   </div>
+   <div class="card"><h3>📊 My season</h3><div class="row"><span style="flex:1">Matches watched</span><b>${watched}</b></div><div class="row"><span style="flex:1">Predictions made</span><b>${preds.length}</b></div><div class="row"><span style="flex:1">Teams followed</span><b>${S.follows.size}</b></div></div>`;
+}
+function viewSettings(){
+  return`<div class="card"><h3>Settings</h3>
+   <div class="row"><div style="flex:1">Spoiler-free mode<div class="small muted">Hide scores until you tap</div></div><button class="toggle ${S.spoiler?'on':''}" data-toggle="spoiler" aria-label="Spoiler-free mode"></button></div>
+   <div class="row"><div style="flex:1">Light theme</div><button class="toggle ${S.light?'on':''}" data-toggle="light" aria-label="Light theme"></button></div>
+   <div class="row"><button class="btn ghost" data-reset style="width:100%">Reset demo data</button></div></div>
+   <div class="notice">This is a demo of Pitchside that runs entirely in this page. Clubs, players and matches are fictional and played out by the built-in simulator (one match minute every 3 seconds). The full app, with real data, accounts, push alerts and AI, is in the project's code.</div>`;
+}
+
+// ---------- render ----------
+const TABS=[['matches','⚽','Matches'],['leagues','🏆','Leagues'],['following','★','Following'],['play','🎯','Play']];
+function render(soft){
+  document.body.classList.toggle('light',S.light);
+  const app=document.getElementById('app');
+  const y=window.scrollY;
+  let title='Pitch<b>side</b>',body='',back=false;
+  const r=S.route;
+  if(r?.type==='match'){const m=MATCHES.find(x=>x.id===r.id);title=`${team(m.home).abbr} v ${team(m.away).abbr}`;body=viewMatch(m);back=true}
+  else if(r?.type==='team'){title=esc(team(r.id).name);body=viewTeam(r.id);back=true}
+  else if(r?.type==='settings'){title='Settings';body=viewSettings();back=true}
+  else body=({matches:viewMatches,leagues:viewLeagues,following:viewFollowing,play:viewPlay})[S.tab]();
+  // keep chat input text across live re-renders
+  const inp=app.querySelector('form[data-chat] input'),keep=inp?inp.value:null,focused=inp&&document.activeElement===inp;
+  app.innerHTML=`<header>${back?'<button class="back" data-back aria-label="Back">‹</button>':''}<h1>${title}</h1>${!back?'<button class="iconbtn" data-settings aria-label="Settings">⚙️</button>':''}</header>${body}`;
+  if(keep!=null){const n=app.querySelector('form[data-chat] input');if(n){n.value=keep;if(focused)n.focus()}}
+  const cb=document.getElementById('chatbox');if(cb)cb.scrollTop=cb.scrollHeight;
+  document.getElementById('tabs').innerHTML=TABS.map(([k,ic,l])=>`<button class="${S.tab===k&&!S.route?'on':''}" data-tab="${k}"><span>${ic}</span>${l}</button>`).join('');
+  if(soft)window.scrollTo(0,y);
+}
+function go(route){S.route=route;if(route?.type==='match'){const m=MATCHES.find(x=>x.id===route.id);if(LIVE(m.status)){const w=new Set(store.get('watched',[]));w.add(m.id);store.set('watched',[...w])}}history.pushState({},'');render();window.scrollTo(0,0)}
+window.addEventListener('popstate',()=>{if(S.route){S.route=null;render()}});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-open],[data-team]');if(!t)return;
+  const d=t.dataset;
+  if(d.followmatch){e.stopPropagation();const m=MATCHES.find(x=>x.id===d.followmatch);const on=S.follows.has(m.home)||S.follows.has(m.away);
+    if(on){S.follows.delete(m.home);S.follows.delete(m.away);toast('Unfollowed')}else{S.follows.add(m.home);toast(`Following ${team(m.home).name}`)}store.set('follows',[...S.follows]);return render(true)}
+  if(d.follow){const on=S.follows.has(d.follow);on?S.follows.delete(d.follow):S.follows.add(d.follow);store.set('follows',[...S.follows]);toast(on?'Unfollowed':`Following ${team(d.follow).name}`);return render(true)}
+  if(d.open){S.mtab=d.gotab||'facts';return go({type:'match',id:d.open})}
+  if(d.team&&!t.matches('button'))return go({type:'team',id:d.team});
+  if(d.tab){S.tab=d.tab;S.route=null;render();return window.scrollTo(0,0)}
+  if('back' in d)return history.back();
+  if('settings' in d)return go({type:'settings'});
+  if(d.day!=null){S.day=+d.day;return render(true)}
+  if(d.filter){S.filter=d.filter;return render(true)}
+  if(d.mtab){S.mtab=d.mtab;return render(true)}
+  if(d.league){S.leagueTab=d.league;return render(true)}
+  if(d.lview){S.lview=d.lview;return render(true)}
+  if(d.reveal){S.revealed.add(d.reveal);return render(true)}
+  if(d.toggle){S[d.toggle]=!S[d.toggle];store.set(d.toggle,S[d.toggle]);return render(true)}
+  if('reset' in d){localStorage.clear();location.reload();return}
+  if(d.pred){const [id,k,dv]=d.pred.split(':');const p=S.preds[id]||{h:1,a:1,saved:false};p[k]=clamp(p[k]+ +dv,0,9);S.preds[id]=p;return render(true)}
+  if(d.savepred){const p=S.preds[d.savepred]||{h:1,a:1};p.saved=true;S.preds[d.savepred]=p;store.set('preds',S.preds);toast('Prediction saved');return render(true)}
+  if(d.fpick){const F=S.fantasy,i=F.picks.indexOf(d.fpick);
+    if(i>=0){F.picks.splice(i,1);if(F.cap===d.fpick)F.cap=null}
+    else{const p=POOL.find(x=>x.id===d.fpick),picks=F.picks.map(id=>POOL.find(x=>x.id===id));
+      const spent=picks.reduce((a,x)=>a+x.price,0);
+      const after=[...picks,p];const missing=['GK','DF','MF','FW'].filter(pos=>!after.some(x=>x.pos===pos));
+      if(spent+p.price>40)return toast('Over budget');
+      if(after.length>4&&missing.length)return toast('You need a GK, DF, MF and FW');
+      if(p.pos==='GK'&&picks.some(x=>x.pos==='GK'))return toast('Only one goalkeeper');
+      F.picks.push(d.fpick);if(!F.cap)F.cap=d.fpick}
+    store.set('fantasy',F);return render(true)}
+  if(d.cap){S.fantasy.cap=d.cap;store.set('fantasy',S.fantasy);return render(true)}
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.fan){const [mid,pid]=d.fan.split(':');(S.fan[mid]=S.fan[mid]||{})[pid]=+e.target.value;store.set('fan',S.fan);toast('Rating saved')}});
+document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.chat)return;e.preventDefault();const inp=f.querySelector('input');let t=inp.value.trim();if(!t)return;
+  t=t.replace(/https?:\/\/\S+|www\.\S+/gi,'[link removed]').replace(BAD,w=>'*'.repeat(w.length));
+  chatSeed(MATCHES.find(m=>m.id===f.dataset.chat)).push({u:'You',t});inp.value='';render(true)});
+render();
+</script>
+</body>
+</html>

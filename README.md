@@ -8,6 +8,8 @@ Parts that need Xcode, Android Studio or store accounts are written but could no
 
 ![Matches, dark](docs/screenshots/1-matches-dark.png)
 
+**Try it without installing anything:** open [`demo/pitchside-demo.html`](demo/pitchside-demo.html) in any browser. It's a one-file demo with fictional clubs, where the built-in simulator plays matches live in the page (one match minute every 3 seconds). It covers matches, the Match Center, tables, following, predictions, Fantasy 5, match chat and spoiler-free mode. It doesn't use the backend, accounts, push or AI.
+
 ## What's in the repo
 
 ```
